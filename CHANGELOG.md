@@ -1,3 +1,6 @@
+## v10.6.7
+- **Fixed "NaN:NaN" timer** in the header of the live tournament view when opened from a live banner (guest side). The timer now defaults to 0:00. Verified on the live two-device test: guest sees bracket, scores sync both ways within a second, and Made/Missed is hidden when it isn't your turn.
+
 ## v10.6.6
 - **Forgot password:** the email sign-in form had no way to reset a password. Added a "Forgot password?" link that emails a reset link to the address typed in the email field (shows the same confirmation whether or not an account exists, so it can't be used to look up who has an account).
 

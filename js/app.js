@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.6.6 (Forgot password link on email sign-in)
+ * Version: 10.6.7 (Fix NaN:NaN timer in live tournament guest view)
  * Last Updated: July 2026
  */
 
@@ -5770,7 +5770,7 @@ class App {
                         <div class="bulk-wizard-score-header">
                             <button type="button" class="bulk-wizard-back-btn" id="bulkLogBack">← Back</button>
                             <button type="button" class="bw-timer-btn ${this.state.bulkTimerRunning ? 'running' : ''}" id="bwTimerToggle">
-                                ⏱️ ${Math.floor(this.state.bulkTimerSeconds / 60)}:${(this.state.bulkTimerSeconds % 60).toString().padStart(2, '0')}
+                                ⏱️ ${Math.floor((this.state.bulkTimerSeconds || 0) / 60)}:${((this.state.bulkTimerSeconds || 0) % 60).toString().padStart(2, '0')}
                             </button>
                             <button type="button" class="bulk-wizard-close-btn" id="closeBulkLogWizard">✕</button>
                         </div>
