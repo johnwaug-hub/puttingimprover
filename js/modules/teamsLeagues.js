@@ -427,7 +427,7 @@ class TeamsLeaguesManager {
      * @param {number} amount - Optional specific amount to remove
      * @returns {Promise<Object|null>} Result with new XP total
      */
-    async removeSeasonXp(userId, xpType, activityDate = null, amount = null) {
+    async removeSeasonXp(userId, xpType, activityDate = null, amount = null, activityId = null) {
         if (!this.db) return null;
 
         // Determine which season the activity belonged to
@@ -484,6 +484,17 @@ class TeamsLeaguesManager {
             progress.level = newLevel;
 
             await progressRef.set(progress, { merge: true });
+
+            // Clear the "already awarded" marker written by addSeasonXp. Without this,
+            // re-earning the same achievement/challenge later was treated as a duplicate
+            // and paid 0 XP even though the original XP had been taken away.
+            if (activityId) {
+                try {
+                    await progressRef.collection('xpLog').doc(activityId).delete();
+                } catch (logError) {
+                    console.warn('Could not clear xpLog entry:', activityId, logError);
+                }
+            }
 
             console.log(`🔻 Removed ${xpLoss} XP for ${xpType} from user ${userId}`);
 

@@ -411,7 +411,28 @@ class UserManager {
         // Reload sessions
         await this.loadSessions();
 
+        // Rating was only ever updated on add; rebuild it so a deleted session stops counting
+        await this.refreshPutterRating();
+
         console.log('✅ Session deleted:', sessionId);
+    }
+
+    /**
+     * Rebuild the putter rating from the current valid sessions. Called after a
+     * session is edited or deleted, since the incremental update in addSession
+     * cannot undo a removed or changed session.
+     */
+    async refreshPutterRating() {
+        try {
+            if (!this.currentUser) return;
+            const valid = (this.sessions || []).filter(s => !s.pending && !s.excludeFromStats);
+            const updates = putterRatingManager.recalcFromSessions(valid, SCRATCH_BASELINES);
+            Object.assign(this.currentUser, updates);
+            await storageManager.saveUser(this.currentUser);
+        } catch (ratingError) {
+            // Non-critical: never block a delete/edit because the rating rebuild failed
+            console.warn('⚠️ Rating rebuild failed (non-critical):', ratingError);
+        }
     }
 
     /**
@@ -486,6 +507,9 @@ class UserManager {
 
         // Reload sessions
         await this.loadSessions();
+
+        // Rebuild rating so the edited makes/attempts/distance are reflected
+        await this.refreshPutterRating();
 
         console.log('✅ Session updated:', updatedSession);
         return updatedSession;

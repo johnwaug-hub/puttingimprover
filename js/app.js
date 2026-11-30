@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.6.0 (Redesign: 5-tab nav, Home, quick log; year-end rollover fixes)
+ * Version: 10.6.1 (Putter rating rebuild on edit/delete; XP re-earn fix)
  * Last Updated: July 2026
  */
 
@@ -2307,7 +2307,7 @@ class App {
                         if (revokedFromH2H?.length > 0) {
                             console.log(`🔻 Revoked ${revokedFromH2H.length} achievement(s) after H2H result:`, revokedFromH2H);
                             for (const ach of revokedFromH2H) {
-                                await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement');
+                                await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement', null, null, `ach_${typeof ach === 'string' ? ach : ach?.id}`);
                             }
                         }
                     } catch (revalErr) {
@@ -2391,7 +2391,7 @@ class App {
                         if (revokedFromChallenge?.length > 0) {
                             console.log(`🔻 Revoked ${revokedFromChallenge.length} achievement(s) after challenge result:`, revokedFromChallenge);
                             for (const ach of revokedFromChallenge) {
-                                await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement');
+                                await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement', null, null, `ach_${typeof ach === 'string' ? ach : ach?.id}`);
                             }
                         }
                     } catch (revalErr) {
@@ -2601,7 +2601,7 @@ class App {
                 
                 // Remove XP for each revoked achievement
                 for (const achievementId of revokedAchievements) {
-                    await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement', activityDate);
+                    await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement', activityDate, null, `ach_${achievementId}`);
                 }
                 
                 // Build notification message
@@ -3048,7 +3048,7 @@ class App {
                 
                 // Remove XP for each revoked achievement
                 for (const achievementId of revokedAchievements) {
-                    await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement', activityDate);
+                    await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement', activityDate, null, `ach_${achievementId}`);
                 }
                 
                 if (revokedAchievements.length > 0) {
@@ -3146,7 +3146,7 @@ class App {
                 
                 // Remove XP for each revoked achievement
                 for (const achievementId of revokedAchievements) {
-                    await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement', activityDate);
+                    await teamsLeaguesManager.removeSeasonXp(user.id, 'earnAchievement', activityDate, null, `ach_${achievementId}`);
                 }
                 
                 if (revokedAchievements.length > 0) {
