@@ -45,6 +45,7 @@
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-messaging-compat.js"></script>
 
     <!-- Chart.js for data visualization -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -81,7 +82,7 @@
   /* Tab bar styling lives in css/redesign.css */
 }
     </style>
-    <link rel="stylesheet" href="css/redesign.css?v=10.6.8">
+    <link rel="stylesheet" href="css/redesign.css?v=10.7.1">
 </head>
 <body>
     <!-- Main application container -->
@@ -95,7 +96,7 @@
         const isCapacitorNative = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
 
         // App version tracking
-        const APP_VERSION = '10.6.8';
+        const APP_VERSION = '10.7.1';
         const STORED_VERSION = localStorage.getItem('app_version');
 
         // Check if version changed - show notification instead of forcing reload

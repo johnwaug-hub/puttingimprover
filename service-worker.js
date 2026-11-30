@@ -3,7 +3,7 @@
  * PROPRIETARY - Unauthorized use prohibited. DMCA protected.
  */
 // Service Worker for Putting Improver PWA - Aggressive Update Strategy
-const CACHE_VERSION = 'putting-improver-v10.6.8'; // INCREMENT THIS FOR EVERY DEPLOYMENT
+const CACHE_VERSION = 'putting-improver-v10.7.1'; // INCREMENT THIS FOR EVERY DEPLOYMENT
 const CACHE_NAME = `putting-improver-v${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-cache-v${CACHE_VERSION}`;
 
@@ -184,43 +184,39 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Handle push notifications (for future use)
+// Handle push notifications (Firebase Cloud Messaging web push)
 self.addEventListener('push', (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (e) {
+    payload = { notification: { body: event.data ? event.data.text() : '' } };
+  }
+  const n = payload.notification || {};
+  const d = payload.data || {};
+  const title = n.title || d.title || 'Putting Improver';
   const options = {
-    body: event.data ? event.data.text() : 'New update available!',
+    body: n.body || d.body || 'New update available!',
     icon: '/icons/icon-192x192.png',
     badge: '/icons/icon-72x72.png',
-    vibrate: [200, 100, 200],
-    data: {
-      dateOfArrival: Date.now(),
-      primaryKey: 1
-    },
-    actions: [
-      {
-        action: 'explore',
-        title: 'Open App'
-      },
-      {
-        action: 'close',
-        title: 'Close'
-      }
-    ]
+    tag: d.tag || undefined,
+    data: { url: d.url || (payload.fcmOptions && payload.fcmOptions.link) || '/' }
   };
 
-  event.waitUntil(
-    self.registration.showNotification('Putting Improver', options)
-  );
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
-// Handle notification clicks
+// Handle notification clicks: focus the open app or open it
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
 
-  if (event.action === 'explore') {
-    event.waitUntil(
-      clients.openWindow('/')
-    );
-  }
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ('focus' in c) return c.focus();
+      }
+      return clients.openWindow(url);
+    })
+  );
 });
 
 // Background Sync - Retry failed requests

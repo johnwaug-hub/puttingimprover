@@ -87,6 +87,28 @@ class OfflineQueueManager {
     }
 
     /**
+     * Record a failed sync attempt for an item (so a permanently bad item stops retrying)
+     */
+    markAttempt(itemId) {
+        const queue = this.getQueue();
+        const item = queue.find(i => i.id === itemId);
+        if (item) {
+            item.attempts = (item.attempts || 0) + 1;
+            this.saveQueue(queue);
+        }
+    }
+
+    /**
+     * Let every queued item retry (used by the manual sync action)
+     */
+    resetAttempts() {
+        const queue = this.getQueue();
+        let changed = false;
+        queue.forEach(i => { if (i.attempts) { i.attempts = 0; changed = true; } });
+        if (changed) this.saveQueue(queue);
+    }
+
+    /**
      * Remove item from queue
      */
     removeFromQueue(itemId) {

@@ -13,8 +13,9 @@
     --pi-line: #E4D9CA;
     --pi-sage: #2F5D50;
     --pi-sage-2: #E3EEE9;
-    --pi-terra: #D9622B;
+    --pi-terra: #C2531F;
     --pi-terra-2: #FBE8DE;
+    --pi-terra-text: #9A3C16; /* terracotta for small text on tinted backgrounds (AA) */
     --pi-radius: 18px;
     --pi-shadow: 0 1px 2px rgba(40, 25, 10, .06), 0 6px 20px rgba(40, 25, 10, .07);
 }
@@ -29,6 +30,7 @@ body.dark-mode {
     --pi-sage-2: #1F2E29;
     --pi-terra: #F08A57;
     --pi-terra-2: #3A2519;
+    --pi-terra-text: #F08A57;
 }
 
 /* Keep the desert photo, softened with a sand tint so cards read clearly */
@@ -92,10 +94,10 @@ body.dark-mode::before { background: rgba(22, 20, 18, .82); }
 .tabs > .tab .tab-label { font-size: .68rem; line-height: 1; font-weight: 600; }
 .tabs > .tab.active {
     background: var(--pi-terra-2) !important;
-    color: var(--pi-terra) !important;
+    color: var(--pi-terra-text) !important;
 }
 .tabs > .tab.active .tab-icon svg { stroke-width: 2.4; }
-.tabs > .tab.active .tab-label, .tabs > .tab.active .tab-icon { color: var(--pi-terra) !important; background: transparent !important; }
+.tabs > .tab.active .tab-label, .tabs > .tab.active .tab-icon { color: var(--pi-terra-text) !important; background: transparent !important; }
 
 .tabs.tabs-mobile {
     display: flex;
@@ -322,3 +324,55 @@ input:focus, select:focus, textarea:focus {
 }
 .leaderboard-type-tab { width: auto !important; margin: 0 !important; padding: 10px 8px !important; font-size: .9rem !important; white-space: nowrap; }
 @media (min-width: 641px) { .leaderboard-type-tabs { grid-template-columns: repeat(4, 1fr); } }
+
+/* ------------------------------------------------------------------ */
+/* v10.7.0 accessibility                                               */
+/* ------------------------------------------------------------------ */
+/* Visible keyboard focus everywhere (mouse/touch users don't see it) */
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .tab:focus-visible,
+.seg-btn:focus-visible, .home-link:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+    outline: 3px solid var(--pi-terra);
+    outline-offset: 2px;
+    border-radius: 10px;
+}
+.tabs-mobile > .tab:focus-visible { outline-offset: -3px; }
+
+/* Skip link: hidden until focused */
+.skip-link {
+    position: fixed;
+    left: 12px;
+    top: -60px;
+    z-index: 10000;
+    background: var(--pi-ink);
+    color: var(--pi-card);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top .15s ease;
+}
+.skip-link:focus { top: 12px; }
+main:focus { outline: none; }
+
+/* Tap targets: at least 44x44 for the small emoji action buttons */
+.btn-edit-session, .btn-delete-session, .btn-edit-routine, .btn-delete-routine,
+.btn-edit-game, .btn-delete-game, #friendsBtn, #notificationsBtn {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+/* Honor the OS "reduce motion" setting for every animation and transition */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Windows high-contrast / forced-colors: keep borders on cards and buttons */
+@media (forced-colors: active) {
+    .card, .stat-card, .home-link, .seg-btn, .btn, .tabs > .tab { border: 1px solid CanvasText; }
+    .tabs > .tab.active { outline: 2px solid Highlight; }
+}

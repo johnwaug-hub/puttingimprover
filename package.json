@@ -1,6 +1,6 @@
 {
   "name": "putting-improver",
-  "version": "10.1.0",
+  "version": "10.7.1",
   "description": "Disc golf putting practice tracker for Lock Jaw Disc Golf in Tucson, AZ",
   "main": "index.html",
   "scripts": {
@@ -11,6 +11,8 @@
     "deploy:preview": "firebase hosting:channel:deploy preview",
     "serve": "firebase serve --only hosting",
     "build": "echo 'No build step required - static HTML app'",
+    "test:unit": "node --test tests/unit/scoring.test.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-rt \"node tests/rules/firestore.rules.test.mjs\"",
     "test": "npx playwright test",
     "test:smoke": "npx playwright test tests/e2e/smoke.spec.ts",
     "test:all": "npx playwright test tests/e2e/*.spec.ts",

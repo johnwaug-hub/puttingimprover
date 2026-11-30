@@ -41,12 +41,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.integrityCheckApi = exports.weeklyIntegrityCheck = exports.mcpServer = void 0;
+exports.sendReminders = exports.integrityCheckApi = exports.weeklyIntegrityCheck = exports.mcpServer = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
 const express_1 = __importDefault(require("express"));
 // MCP Server Version - UPDATE THIS WITH EACH DEPLOYMENT
-const MCP_VERSION = "9.6.0";
+const MCP_VERSION = "9.7.0";
 const DEFAULT_TIMEZONE = "America/Phoenix";
 /** Get current date parts in a given IANA timezone */
 function getDatePartsInTimezone(tz = DEFAULT_TIMEZONE) {
@@ -4740,5 +4740,119 @@ exports.integrityCheckApi = functions
         return;
     }
     res.status(405).json({ error: "Method not allowed" });
+});
+// ============================================================================
+// PUSH REMINDERS
+// ============================================================================
+// Devices register under users/{uid}/devices/{token} from the app (Profile > Settings > Reminders).
+// This runs hourly and, in each user's own timezone, sends:
+//   - 7 pm  streak reminder   (only if they have a streak of 2+ days and nothing logged yet today)
+//   - 9 am  daily challenge   (only to users with a live streak, so lapsed users aren't pinged)
+// Each reminder is sent at most once per device per day (lastSent markers).
+function localHourIn(tz) {
+    var _a;
+    try {
+        const h = (_a = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", hour12: false }).formatToParts(new Date())
+            .find(p => p.type === "hour")) === null || _a === void 0 ? void 0 : _a.value;
+        return parseInt(h || "0", 10) % 24;
+    }
+    catch (_b) {
+        return -1;
+    }
+}
+async function sendPush(deviceRef, token, title, body, tag) {
+    try {
+        await admin.messaging().send({
+            token,
+            notification: { title, body },
+            data: { url: "/", tag },
+            webpush: { fcmOptions: { link: "https://puttingimprover.com/" } },
+        });
+        return true;
+    }
+    catch (err) {
+        const code = String((err === null || err === void 0 ? void 0 : err.code) || "");
+        if (code.includes("registration-token-not-registered") || code.includes("invalid-registration-token") || code.includes("invalid-argument")) {
+            await deviceRef.delete().catch(() => undefined); // dead token - stop trying it
+        }
+        else {
+            console.error("Push send failed:", code, err === null || err === void 0 ? void 0 : err.message);
+        }
+        return false;
+    }
+}
+exports.sendReminders = functions
+    .runWith({ timeoutSeconds: 300, memory: "512MB" })
+    .pubsub.schedule("5 * * * *")
+    .timeZone("America/Phoenix")
+    .onRun(async () => {
+    var _a, _b;
+    const devicesSnap = await db.collectionGroup("devices").get();
+    if (devicesSnap.empty)
+        return null;
+    // Group devices by user
+    const byUser = new Map();
+    for (const d of devicesSnap.docs) {
+        const userId = (_a = d.ref.parent.parent) === null || _a === void 0 ? void 0 : _a.id;
+        if (!userId || d.data().enabled === false)
+            continue;
+        if (!byUser.has(userId))
+            byUser.set(userId, []);
+        byUser.get(userId).push(d);
+    }
+    let sent = 0;
+    for (const [userId, devices] of byUser) {
+        try {
+            const userSnap = await db.collection("users").doc(userId).get();
+            const user = userSnap.exists ? { id: userId, ...userSnap.data() } : null;
+            if (!user)
+                continue;
+            // Work out what (if anything) is due for this user right now, using their own timezone
+            const tz = user.timezone || devices[0].data().timezone || DEFAULT_TIMEZONE;
+            const hour = localHourIn(tz);
+            const dueStreak = hour === 19;
+            const dueDaily = hour === 9;
+            if (!dueStreak && !dueDaily)
+                continue;
+            const today = getUserTodayString(tz);
+            const streak = await calculateUserStreak(userId, tz);
+            let title = "";
+            let body = "";
+            let kind = null;
+            if (dueStreak && streak.current >= 2) {
+                const { totals } = await getTodaysActivities(userId, undefined, tz);
+                if (!totals || (totals.sessions || 0) + (totals.routines || 0) + (totals.games || 0) === 0) {
+                    kind = "streak";
+                    title = `🔥 Keep your ${streak.current}-day streak alive`;
+                    body = "Log a quick session before midnight.";
+                }
+            }
+            else if (dueDaily && streak.current >= 1) {
+                kind = "daily";
+                title = "🎯 Today's challenge is ready";
+                body = "A new daily challenge is waiting in Putting Improver.";
+            }
+            if (!kind)
+                continue;
+            for (const d of devices) {
+                const data = d.data();
+                const prefs = data.prefs || {};
+                if (prefs[kind] === false)
+                    continue;
+                if (((_b = data.lastSent) === null || _b === void 0 ? void 0 : _b[kind]) === today)
+                    continue;
+                const ok = await sendPush(d.ref, data.token || d.id, title, body, kind);
+                if (ok) {
+                    sent++;
+                    await d.ref.set({ lastSent: { ...(data.lastSent || {}), [kind]: today } }, { merge: true });
+                }
+            }
+        }
+        catch (err) {
+            console.error(`Reminder failed for user ${userId}:`, err);
+        }
+    }
+    console.log(`sendReminders: sent ${sent} notification(s) across ${byUser.size} user(s)`);
+    return null;
 });
 //# sourceMappingURL=index.js.map

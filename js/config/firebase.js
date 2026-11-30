@@ -16,6 +16,13 @@ export const firebaseConfig = {
 };
 
 /**
+ * Web Push (FCM) public VAPID key. Create it in Firebase Console -> Project settings ->
+ * Cloud Messaging -> Web Push certificates -> Generate key pair, and paste the public key here.
+ * Until this is set, the reminders switch in Profile > Settings stays hidden.
+ */
+export const VAPID_KEY = 'BLVv9hpmYKdM_MVTU2osbn62cnFT5cZfjIIFjboXW_0P2-l6OpihsDHCGWotciamlZB_zZHe_IO8MHBm3Sey4aE';
+
+/**
  * Wait for Firebase to be loaded
  * @returns {Promise<void>}
  */

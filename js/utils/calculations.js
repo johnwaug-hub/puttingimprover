@@ -225,7 +225,13 @@ export function calculateStreaks(sessions) {
         return { current: 0, longest: 0 };
     }
 
-    const sortedSessions = [...sessions].sort((a, b) => new Date(b.date) - new Date(a.date));
+    // 'YYYY-MM-DD' must be read as a LOCAL day. new Date('2027-03-15') is UTC midnight,
+    // which is the previous evening in the US and shifted every streak by a day.
+    const parseLocal = (s) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s));
+        return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(s);
+    };
+    const sortedSessions = [...sessions].sort((a, b) => parseLocal(b.date) - parseLocal(a.date));
     const uniqueDates = [...new Set(sortedSessions.map(s => s.date))];
 
     let currentStreak = 0;
@@ -237,7 +243,7 @@ export function calculateStreaks(sessions) {
 
     // Calculate current streak
     for (let i = 0; i < uniqueDates.length; i++) {
-        const sessionDate = new Date(uniqueDates[i]);
+        const sessionDate = parseLocal(uniqueDates[i]);
         sessionDate.setHours(0, 0, 0, 0);
 
         const daysDiff = Math.round((today - sessionDate) / (1000 * 60 * 60 * 24));
@@ -251,8 +257,8 @@ export function calculateStreaks(sessions) {
 
     // Calculate longest streak
     for (let i = 1; i < uniqueDates.length; i++) {
-        const prevDate = new Date(uniqueDates[i - 1]);
-        const currDate = new Date(uniqueDates[i]);
+        const prevDate = parseLocal(uniqueDates[i - 1]);
+        const currDate = parseLocal(uniqueDates[i]);
         const daysDiff = Math.round((prevDate - currDate) / (1000 * 60 * 60 * 24));
 
         if (daysDiff === 1) {

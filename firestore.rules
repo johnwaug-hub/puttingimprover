@@ -10,6 +10,16 @@ service cloud.firestore {
              exists(/databases/$(database)/documents/friendships/$(friendshipId2));
     }
     
+    function isSignedIn() { return request.auth != null; }
+
+    // An accepted friend request exists between the two users (either direction)
+    function hasAcceptedRequest(a, b) {
+      return (exists(/databases/$(database)/documents/friend_requests/$(a + "_" + b)) &&
+              get(/databases/$(database)/documents/friend_requests/$(a + "_" + b)).data.status == 'accepted') ||
+             (exists(/databases/$(database)/documents/friend_requests/$(b + "_" + a)) &&
+              get(/databases/$(database)/documents/friend_requests/$(b + "_" + a)).data.status == 'accepted');
+    }
+
     // Users collection - users can read all, write only their own
     match /users/{userId} {
       allow read: if request.auth != null;
@@ -72,14 +82,32 @@ service cloud.firestore {
       // User's notifications subcollection
       match /notifications/{notificationId} {
         allow read: if request.auth != null && request.auth.uid == userId;
-        allow write: if request.auth != null;
+        // Anyone signed in can send a notification; only the owner can edit or delete it
+        allow create: if request.auth != null;
+        allow update, delete: if request.auth != null && request.auth.uid == userId;
       }
+
+      // Push notification device tokens (private to the owner; Cloud Functions read via admin)
+      match /devices/{deviceId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Client error reports: any signed-in user may add a small report, nobody can read/edit via client
+    match /error_logs/{logId} {
+      allow create: if request.auth != null &&
+                       request.resource.data.keys().hasOnly(['uid', 'message', 'stack', 'source', 'url', 'version', 'ua', 'ts', 'kind']) &&
+                       request.resource.data.uid == request.auth.uid &&
+                       request.resource.data.message is string && request.resource.data.message.size() < 1000;
+      allow read, update, delete: if false;
     }
     
     // Weekly challenges - all authenticated users can read and write
     match /challenges/{challengeId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.fromUserId == request.auth.uid;
+      allow update, delete: if request.auth != null &&
+                       (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid);
     }
     
     // Community routines - all can read, authenticated can write
@@ -130,39 +158,68 @@ service cloud.firestore {
     // Routine favorites collection
     match /routine_favorites/{favoriteId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow create, update: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
     
     // Friend requests - any authenticated user can read/write
     match /friend_requests/{requestId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow read: if request.auth != null &&
+                     (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid);
+      // Only the sender can create a request, and only as 'pending'
+      allow create: if request.auth != null &&
+                       request.resource.data.fromUserId == request.auth.uid &&
+                       request.resource.data.status == 'pending';
+      // Sender may re-send (back to pending); recipient may accept/decline (status fields only)
+      allow update: if request.auth != null &&
+                       ((resource.data.fromUserId == request.auth.uid &&
+                         request.resource.data.fromUserId == resource.data.fromUserId &&
+                         request.resource.data.toUserId == resource.data.toUserId &&
+                         request.resource.data.status == 'pending') ||
+                        (resource.data.toUserId == request.auth.uid &&
+                         request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['status', 'acceptedAt', 'declinedAt'])));
+      allow delete: if request.auth != null &&
+                       (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid);
     }
     
     // Friendships - any authenticated user can read/write
+    // A friendship can only be created by one of its two members AND only if the other
+    // person accepted a friend request (this is what gates friends' write access to stats).
     match /friendships/{friendshipId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow create: if request.auth != null &&
+                       (request.resource.data.user1 == request.auth.uid || request.resource.data.user2 == request.auth.uid) &&
+                       hasAcceptedRequest(request.resource.data.user1, request.resource.data.user2);
+      allow update: if false;
+      allow delete: if request.auth != null &&
+                       (resource.data.user1 == request.auth.uid || resource.data.user2 == request.auth.uid);
     }
     
     // Activity feed - any authenticated user can read/write
     match /activity_feed/{activityId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow create: if request.auth != null &&
+                       (request.resource.data.userId == request.auth.uid || areFriends(request.auth.uid, request.resource.data.userId));
+      // Anyone can react or comment; nothing else on a post can be changed by others
+      allow update: if request.auth != null &&
+                       (resource.data.userId == request.auth.uid ||
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'comments']));
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
     
     // Head-to-head challenges - authenticated users can read/write their own challenges
     match /h2h_challenges/{challengeId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
-      allow delete: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.fromUserId == request.auth.uid;
+      allow update, delete: if request.auth != null &&
+                       (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid);
     }
     
     // Teams collection - Phase 5
     match /teams/{teamId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.captainId == request.auth.uid;
       allow update: if request.auth != null;
       allow delete: if request.auth != null && 
                        resource.data.captainId == request.auth.uid;
@@ -200,9 +257,11 @@ service cloud.firestore {
     // Live sessions - real-time shared scoring
     match /live_sessions/{sessionId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
-      allow delete: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.hostId == request.auth.uid;
+      // Only the host or a listed player can change a live session; only the host can delete it
+      allow update: if request.auth != null &&
+                       (resource.data.hostId == request.auth.uid || request.auth.uid in resource.data.playerIds);
+      allow delete: if request.auth != null && resource.data.hostId == request.auth.uid;
     }
   }
 }
