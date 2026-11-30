@@ -3,7 +3,7 @@
  * PROPRIETARY - Unauthorized use prohibited. DMCA protected.
  */
 // Service Worker for Putting Improver PWA - Aggressive Update Strategy
-const CACHE_VERSION = 'putting-improver-v10.6.7'; // INCREMENT THIS FOR EVERY DEPLOYMENT
+const CACHE_VERSION = 'putting-improver-v10.6.8'; // INCREMENT THIS FOR EVERY DEPLOYMENT
 const CACHE_NAME = `putting-improver-v${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-cache-v${CACHE_VERSION}`;
 

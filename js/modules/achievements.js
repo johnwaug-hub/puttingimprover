@@ -28,6 +28,26 @@ function sessionLocalDate(s) {
     return new Date((s && (s.timestamp || s.date)) || 0);
 }
 
+
+/**
+ * Wall-clock time a session was actually putted. Only trustworthy when the
+ * session was logged on the day it happened; a backdated session's timestamp is
+ * the moment it was SAVED, so time-of-day badges must ignore it (returns an
+ * Invalid Date, for which every hour comparison is false).
+ */
+function sessionClockTime(s) {
+    const d = new Date((s && (s.timestamp || s.date)) || 0);
+    if (s && typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) && s.timestamp) {
+        const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (ymd !== s.date) return new Date(NaN);
+    }
+    return d;
+}
+
+function sessionsChronological(sessions) {
+    return [...sessions].sort((a, b) => sessionLocalDate(a) - sessionLocalDate(b) || (new Date(a.timestamp || 0) - new Date(b.timestamp || 0)));
+}
+
 class AchievementManager {
     constructor() {
         this.achievements = ACHIEVEMENTS_CONFIG;
@@ -356,7 +376,7 @@ class AchievementManager {
 
         // Early Bird - Practice before 8am
         const earlyBirdSession = sessions.find(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionClockTime(s);
             const hour = date.getHours();
             return hour < 8;
         });
@@ -367,7 +387,7 @@ class AchievementManager {
 
         // Night Owl - Practice after 8pm
         const nightOwlSession = sessions.find(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionClockTime(s);
             const hour = date.getHours();
             return hour >= 20;
         });
@@ -390,7 +410,7 @@ class AchievementManager {
 
         // First Week - Practice for 7 total days
         const uniqueDays = new Set(sessions.map(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             return date.toDateString();
         }));
         if (uniqueDays.size >= 7 && !currentAchievements.includes('first_week')) {
@@ -400,7 +420,7 @@ class AchievementManager {
 
         // Morning Person - Practice 5 times before noon (any activity type)
         const allActivitiesWithTime = [
-            ...sessions.map(s => new Date(s.timestamp || s.date)),
+            ...sessions.map(s => sessionClockTime(s)).filter(d => !isNaN(d)),
             ...routineCompletions.map(r => new Date(r.endTime || r.timestamp || r.date)),
             ...gameCompletions.map(g => new Date(g.endTime || g.timestamp || g.date))
         ];
@@ -460,19 +480,19 @@ class AchievementManager {
             }
         }
 
-        // Triple Perfect - 3 consecutive 100% sessions (sorted by date)
-        // NOTE: This requires chronological session analysis - handled by MCP audit
-        // The previous check didn't ensure sessions were consecutive by DATE
-        // for (let i = 0; i < sessions.length - 2; i++) {
-        //     if (sessions[i].percentage === 100 &&
-        //         sessions[i+1].percentage === 100 &&
-        //         sessions[i+2].percentage === 100 &&
-        //         !currentAchievements.includes('triple_perfect')) {
-        //         await userManager.addAchievement('triple_perfect');
-        //         newlyUnlocked.push('triple_perfect');
-        //         break;
-        //     }
-        // }
+        // Triple Perfect - 3 consecutive sessions at 100% (chronological, 10+ putts each)
+        {
+            const chrono = sessionsChronological(sessions);
+            let run = 0, hit = false;
+            for (const s of chrono) {
+                if ((s.attempts || 0) >= 10 && s.percentage === 100) { run++; if (run >= 3) { hit = true; break; } }
+                else run = 0;
+            }
+            if (hit && !currentAchievements.includes('triple_perfect')) {
+                await userManager.addAchievement('triple_perfect');
+                newlyUnlocked.push('triple_perfect');
+            }
+        }
 
         // ========== POINTS & SESSIONS ==========
 
@@ -551,11 +571,11 @@ class AchievementManager {
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
         const weekendSessions = sessions.filter(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             const day = date.getDay();
             return (day === 0 || day === 6) && date >= thirtyDaysAgo;
         });
-        const weekendDays = new Set(weekendSessions.map(s => new Date(s.timestamp || s.date).toDateString()));
+        const weekendDays = new Set(weekendSessions.map(s => sessionLocalDate(s).toDateString()));
         if (weekendDays.size >= 8 && !currentAchievements.includes('weekend_streak')) {
             await userManager.addAchievement('weekend_streak');
             newlyUnlocked.push('weekend_streak');
@@ -654,19 +674,18 @@ class AchievementManager {
             newlyUnlocked.push('total_makes_10000');
         }
 
-        // Daily Hundred - 100+ makes in a single day
-        // NOTE: This requires summing makes across all activities (sessions + routines + games) by date
-        // The previous check only looked at sessions. MCP audit handles this properly.
-        // const sessionsByDay = {};
-        // sessions.forEach(s => {
-        //     const day = new Date(s.timestamp || s.date).toDateString();
-        //     sessionsByDay[day] = (sessionsByDay[day] || 0) + (s.makes || 0);
-        // });
-        // const hasDaily100 = Object.values(sessionsByDay).some(makes => makes >= 100);
-        // if (hasDaily100 && !currentAchievements.includes('daily_hundred')) {
-        //     await userManager.addAchievement('daily_hundred');
-        //     newlyUnlocked.push('daily_hundred');
-        // }
+        // Daily Hundred - 100+ makes in a single day (logged sessions; matches revalidation)
+        {
+            const makesPerDay = {};
+            sessions.forEach(s => {
+                const day = sessionLocalDate(s).toDateString();
+                makesPerDay[day] = (makesPerDay[day] || 0) + (s.makes || 0);
+            });
+            if (Object.values(makesPerDay).some(m => m >= 100) && !currentAchievements.includes('daily_hundred')) {
+                await userManager.addAchievement('daily_hundred');
+                newlyUnlocked.push('daily_hundred');
+            }
+        }
 
         // ========== ROUTINES ==========
 
@@ -695,7 +714,7 @@ class AchievementManager {
         // Routine Marathon - 3 routines in one day
         const routinesByDay = {};
         routineSessions.forEach(s => {
-            const day = new Date(s.timestamp || s.date).toDateString();
+            const day = sessionLocalDate(s).toDateString();
             routinesByDay[day] = (routinesByDay[day] || 0) + 1;
         });
         routineCompletions.forEach(r => {
@@ -805,7 +824,7 @@ class AchievementManager {
         // Golden Hour - Practice during golden hour (within 1 hour of sunrise/sunset)
         // Simplified: Practice between 6-7am or 6-7pm, 5 times
         const goldenHourSessions = sessions.filter(s => {
-            const hour = new Date(s.timestamp || s.date).getHours();
+            const hour = sessionClockTime(s).getHours();
             return (hour === 6 || hour === 18);
         });
         if (goldenHourSessions.length >= 5 && !currentAchievements.includes('golden_hour')) {
@@ -815,7 +834,7 @@ class AchievementManager {
 
         // Lunch Break Putter - Practice between 11am-1pm 10 times
         const lunchBreakSessions = sessions.filter(s => {
-            const hour = new Date(s.timestamp || s.date).getHours();
+            const hour = sessionClockTime(s).getHours();
             return hour >= 11 && hour < 13;
         });
         if (lunchBreakSessions.length >= 10 && !currentAchievements.includes('lunch_break_putter')) {
@@ -825,7 +844,7 @@ class AchievementManager {
 
         // Night Session - Practice between 10pm-12am
         const nightSession = sessions.find(s => {
-            const hour = new Date(s.timestamp || s.date).getHours();
+            const hour = sessionClockTime(s).getHours();
             return hour >= 22 || hour < 1;
         });
         if (nightSession && !currentAchievements.includes('night_session')) {
@@ -835,7 +854,7 @@ class AchievementManager {
 
         // Sunrise Session - Practice between 5-7am
         const sunriseSession = sessions.find(s => {
-            const hour = new Date(s.timestamp || s.date).getHours();
+            const hour = sessionClockTime(s).getHours();
             return hour >= 5 && hour < 7;
         });
         if (sunriseSession && !currentAchievements.includes('sunrise_session')) {
@@ -846,7 +865,7 @@ class AchievementManager {
         // Weekend Warrior - Practice on both weekend days in one weekend
         const weekendsByWeek = {};
         sessions.forEach(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             const day = date.getDay();
             if (day === 0 || day === 6) {
                 // Get week number
@@ -893,7 +912,7 @@ class AchievementManager {
         // Committed - Practice 20+ days in a month
         const monthSessions = {};
         sessions.forEach(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
             monthSessions[monthKey] = monthSessions[monthKey] || new Set();
             monthSessions[monthKey].add(date.getDate());
@@ -939,21 +958,18 @@ class AchievementManager {
             newlyUnlocked.push('new_year_resolution');
         }
 
-        // Birthday Putts - Practice on your birthday
-        // NOTE: This should only check sessions from the current user's account creation onwards
-        // The previous check could match sessions before account creation. MCP audit handles this properly.
-        // if (user.birthday && sessions.length > 0) {
-        //     const birthdayMonth = new Date(user.birthday).getMonth();
-        //     const birthdayDay = new Date(user.birthday).getDate();
-        //     const birthdaySession = sessions.find(s => {
-        //         const date = new Date(s.timestamp || s.date);
-        //         return date.getMonth() === birthdayMonth && date.getDate() === birthdayDay;
-        //     });
-        //     if (birthdaySession && !currentAchievements.includes('birthday_putts')) {
-        //         await userManager.addAchievement('birthday_putts');
-        //         newlyUnlocked.push('birthday_putts');
-        //     }
-        // }
+        // Birthday Putts - Practice on your birthday (session must be logged that same day)
+        if (user.birthday && /^\d{4}-(\d{2})-(\d{2})/.test(String(user.birthday))) {
+            const [, bm, bd] = String(user.birthday).match(/^\d{4}-(\d{2})-(\d{2})/);
+            const birthdaySession = sessions.find(s => {
+                const d = sessionClockTime(s);
+                return !isNaN(d) && d.getMonth() + 1 === Number(bm) && d.getDate() === Number(bd);
+            });
+            if (birthdaySession && !currentAchievements.includes('birthday_putts')) {
+                await userManager.addAchievement('birthday_putts');
+                newlyUnlocked.push('birthday_putts');
+            }
+        }
 
         // ========== IMPROVEMENT & PROGRESS ==========
 
@@ -973,17 +989,19 @@ class AchievementManager {
             newlyUnlocked.push('personal_record');
         }
 
-        // Accuracy Climb - Best accuracy 3 sessions in a row (each better than previous)
-        // NOTE: This requires chronological session analysis - handled by MCP audit
-        // The previous check (maxDiff >= 20) was incorrect
-        // if (sessions.length >= 2) {
-        //     const accuracies = sessions.map(s => s.percentage || 0);
-        //     const maxDiff = Math.max(...accuracies) - Math.min(...accuracies);
-        //     if (maxDiff >= 20 && !currentAchievements.includes('accuracy_climb')) {
-        //         await userManager.addAchievement('accuracy_climb');
-        //         newlyUnlocked.push('accuracy_climb');
-        //     }
-        // }
+        // Accuracy Climb - accuracy improves 3 sessions in a row (chronological, 10+ putts each)
+        {
+            const chrono = sessionsChronological(sessions).filter(s => (s.attempts || 0) >= 10);
+            let climb = 1, hit = false;
+            for (let i = 1; i < chrono.length; i++) {
+                if ((chrono[i].percentage || 0) > (chrono[i - 1].percentage || 0)) { climb++; if (climb >= 3) { hit = true; break; } }
+                else climb = 1;
+            }
+            if (hit && !currentAchievements.includes('accuracy_climb')) {
+                await userManager.addAchievement('accuracy_climb');
+                newlyUnlocked.push('accuracy_climb');
+            }
+        }
 
         // Distance Progression - Progress from 10ft to 40ft+ over time
         const has10ft = sessions.some(s => s.distance === 10);
@@ -1023,7 +1041,7 @@ class AchievementManager {
         // Points Surge - Earn 500+ points in one day
         const pointsByDay = {};
         sessions.forEach(s => {
-            const day = new Date(s.timestamp || s.date).toDateString();
+            const day = sessionLocalDate(s).toDateString();
             pointsByDay[day] = (pointsByDay[day] || 0) + (s.points || 0);
         });
         const hasPointsSurge = Object.values(pointsByDay).some(points => points >= 500);
@@ -1060,7 +1078,7 @@ class AchievementManager {
         // Count ALL activities per day (sessions + routines + games)
         const activitiesPerDay = {};
         sessions.forEach(s => {
-            const day = new Date(s.timestamp || s.date).toDateString();
+            const day = sessionLocalDate(s).toDateString();
             activitiesPerDay[day] = (activitiesPerDay[day] || 0) + 1;
         });
         routineCompletions.forEach(r => {
@@ -1360,10 +1378,10 @@ class AchievementManager {
 
         // Hump Day Hero - Practice on 4 Wednesdays in a month
         const wednesdaySessions = sessions.filter(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             return date.getDay() === 3; // Wednesday
         });
-        const wednesdayDays = new Set(wednesdaySessions.map(s => new Date(s.timestamp || s.date).toDateString()));
+        const wednesdayDays = new Set(wednesdaySessions.map(s => sessionLocalDate(s).toDateString()));
         if (wednesdayDays.size >= 4 && !currentAchievements.includes('hump_day_hero')) {
             await userManager.addAchievement('hump_day_hero');
             newlyUnlocked.push('hump_day_hero');
@@ -1371,10 +1389,10 @@ class AchievementManager {
 
         // Monday Motivation - Practice on 10 Mondays
         const mondaySessions = sessions.filter(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             return date.getDay() === 1; // Monday
         });
-        const mondayDays = new Set(mondaySessions.map(s => new Date(s.timestamp || s.date).toDateString()));
+        const mondayDays = new Set(mondaySessions.map(s => sessionLocalDate(s).toDateString()));
         if (mondayDays.size >= 10 && !currentAchievements.includes('monday_motivation')) {
             await userManager.addAchievement('monday_motivation');
             newlyUnlocked.push('monday_motivation');
@@ -1689,7 +1707,7 @@ class AchievementManager {
 
         // Palindrome - Log a session at 11:11 AM or PM
         const palindromeSession = sessions.find(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionClockTime(s);
             const hours = date.getHours();
             const minutes = date.getMinutes();
             return (hours === 11 || hours === 23) && minutes === 11;
@@ -1702,7 +1720,7 @@ class AchievementManager {
         // Full Moon Putter - Practice during a full moon phase
         // Simplified: Check if any session was during days 14-16 of lunar cycle
         const fullMoonSession = sessions.find(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             // Approximate lunar phase calculation (full moon ~every 29.5 days)
             const lunationNumber = (date.getTime() - new Date('2000-01-06').getTime()) / (29.530588853 * 24 * 60 * 60 * 1000);
             const phase = (lunationNumber % 1) * 29.5;
@@ -1718,7 +1736,7 @@ class AchievementManager {
         // Season Starter - Earn XP on first day of a season
         const seasonStartDays = ['01-01', '04-01', '07-01', '10-01']; // Q1-Q4 start dates
         const seasonStartSession = sessions.find(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             const monthDay = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
             return seasonStartDays.includes(monthDay);
         });
@@ -1730,7 +1748,7 @@ class AchievementManager {
         // Season Finisher - Earn XP on last day of a season
         const seasonEndDays = ['03-31', '06-30', '09-30', '12-31']; // Q1-Q4 end dates
         const seasonEndSession = sessions.find(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             const monthDay = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
             return seasonEndDays.includes(monthDay);
         });
@@ -1850,7 +1868,7 @@ class AchievementManager {
         
         // Get unique practice days
         const uniqueDays = new Set(sessions.map(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             return date.toDateString();
         }));
         await checkAndRevoke('first_week', uniqueDays.size >= 7);
@@ -1916,7 +1934,7 @@ class AchievementManager {
         // Points Surge - 500+ points in one day
         const pointsByDay = {};
         sessions.forEach(s => {
-            const day = new Date(s.timestamp || s.date).toDateString();
+            const day = sessionLocalDate(s).toDateString();
             pointsByDay[day] = (pointsByDay[day] || 0) + (s.points || 0);
         });
         await checkAndRevoke('points_surge', Object.values(pointsByDay).some(pts => pts >= 500));
@@ -1939,7 +1957,7 @@ class AchievementManager {
         // Activities per day (sessions + routines + games)
         const activitiesPerDay = {};
         sessions.forEach(s => {
-            const day = new Date(s.timestamp || s.date).toDateString();
+            const day = sessionLocalDate(s).toDateString();
             activitiesPerDay[day] = (activitiesPerDay[day] || 0) + 1;
         });
         routineCompletions.forEach(r => {
@@ -2005,7 +2023,7 @@ class AchievementManager {
         // Daily Hundred - 100+ makes in one day
         const makesByDay = {};
         sessions.forEach(s => {
-            const day = new Date(s.timestamp || s.date).toDateString();
+            const day = sessionLocalDate(s).toDateString();
             makesByDay[day] = (makesByDay[day] || 0) + (s.makes || 0);
         });
         await checkAndRevoke('daily_hundred', Object.values(makesByDay).some(makes => makes >= 100));
@@ -2088,7 +2106,7 @@ class AchievementManager {
         // Routines per day
         const routinesByDay = {};
         routineSessions.forEach(s => {
-            const day = new Date(s.timestamp || s.date).toDateString();
+            const day = sessionLocalDate(s).toDateString();
             routinesByDay[day] = (routinesByDay[day] || 0) + 1;
         });
         routineCompletions.forEach(r => {
@@ -2130,7 +2148,7 @@ class AchievementManager {
         // ==================== TIME-BASED (can be revalidated) ====================
         // Build all activity timestamps for time-based checks
         const allActivityTimes = [
-            ...sessions.map(s => new Date(s.timestamp || s.date)),
+            ...sessions.map(s => sessionClockTime(s)).filter(d => !isNaN(d)),
             ...routineCompletions.map(r => new Date(r.endTime || r.timestamp || r.date)),
             ...gameCompletions.map(g => new Date(g.endTime || g.timestamp || g.date))
         ];
@@ -2215,7 +2233,7 @@ class AchievementManager {
         // Month Complete - 28+ days in one month
         const monthSessions = {};
         sessions.forEach(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
             monthSessions[monthKey] = monthSessions[monthKey] || new Set();
             monthSessions[monthKey].add(date.getDate());

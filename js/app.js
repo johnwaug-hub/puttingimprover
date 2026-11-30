@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.6.7 (Fix NaN:NaN timer in live tournament guest view)
+ * Version: 10.6.8 (Badge fixes, nav row layout, season XP leaderboard pool)
  * Last Updated: July 2026
  */
 

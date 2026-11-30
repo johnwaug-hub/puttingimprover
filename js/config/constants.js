@@ -181,7 +181,7 @@ export const ACHIEVEMENTS_CONFIG = [
     { id: 'perfect_circle', icon: '⭕', name: 'Perfect Circle', desc: '100% accuracy from Circle 1 (33ft) in a session', points: 400 },
     { id: 'laser_focus', icon: '🔬', name: 'Laser Focus', desc: 'Hit 90%+ accuracy from 25+ feet', points: 250 },
     { id: 'consistent_accuracy', icon: '📊', name: 'Consistent Accuracy', desc: 'Maintain 85%+ average over 10 sessions', points: 350 },
-    { id: 'triple_perfect', icon: '3️⃣', name: 'Triple Perfect', desc: 'Complete 3 consecutive sessions at 100%', points: 500 },
+    { id: 'triple_perfect', icon: '3️⃣', name: 'Triple Perfect', desc: 'Complete 3 consecutive sessions at 100% (10+ putts each)', points: 500 },
 
     // Points & Sessions
     { id: 'quick_start', icon: '⚡', name: 'Quick Start', desc: 'Score 25+ points in one session', points: 50 },
@@ -206,7 +206,7 @@ export const ACHIEVEMENTS_CONFIG = [
     { id: 'iron_will', icon: '🛡️', name: 'Iron Will', desc: 'Practice 60 days in a row', points: 1000 },
     { id: 'quarter_year', icon: '🗓️', name: 'Quarter Year', desc: 'Practice 90 days in a row', points: 1500 },
     { id: 'unstoppable', icon: '🌟', name: 'Unstoppable', desc: 'Practice 100 days in a row', points: 2000 },
-    { id: 'weekend_streak', icon: '📅', name: 'Weekend Streak', desc: 'Practice every weekend for a month', points: 250 },
+    { id: 'weekend_streak', icon: '📅', name: 'Weekend Streak', desc: 'Practice on 8+ weekend days within 30 days', points: 250 },
     { id: 'phoenix_rising', icon: '🔥', name: 'Phoenix Rising', desc: 'Rebuild a 30+ day streak after breaking one', points: 300 },
 
     // Distance
@@ -253,7 +253,7 @@ export const ACHIEVEMENTS_CONFIG = [
     { id: 'game_sampler', icon: '🎲', name: 'Game Sampler', desc: 'Play 5 different game types', points: 100 },
     { id: 'game_enthusiast', icon: '🎯', name: 'Game Enthusiast', desc: 'Complete 10 putting games', points: 150 },
     { id: 'game_master', icon: '🏆', name: 'Game Master', desc: 'Complete all 7 different game types', points: 350 },
-    { id: 'around_the_world_champ', icon: '🌍', name: 'World Champion', desc: 'Complete Around the World in under 15 mins', points: 125 },
+    { id: 'around_the_world_champ', icon: '🌍', name: 'World Champion', desc: 'Complete Around the World in 15 minutes or less', points: 125 },
     { id: 'horse_master', icon: '🐴', name: 'HORSE Master', desc: 'Win 3 games of HORSE', points: 100 },
     { id: 'horse_warrior', icon: '🐴', name: 'HORSE Warrior', desc: 'Win 10 games of HORSE', points: 250 },
     { id: 'perfect_streak', icon: '🔟', name: 'Perfect Streak', desc: 'Complete Perfect 10 Challenge', points: 200 },
@@ -300,16 +300,16 @@ export const ACHIEVEMENTS_CONFIG = [
     // Time-Based
     { id: 'lunch_break_putter', icon: '🥪', name: 'Lunch Break Putter', desc: 'Practice during lunch hour (11am-1pm) 10 times', points: 100 },
     { id: 'golden_hour', icon: '🌅', name: 'Golden Hour', desc: 'Practice during sunrise or sunset 5 times', points: 150 },
-    { id: 'month_complete', icon: '📅', name: 'Month Complete', desc: 'Practice at least once every week for a month', points: 200 },
-    { id: 'quick_session', icon: '⚡', name: 'Quick Session', desc: 'Complete a 100-putt session in under 10 minutes', points: 150 },
+    { id: 'month_complete', icon: '📅', name: 'Month Complete', desc: 'Practice on 28+ different days in one calendar month', points: 200 },
+    { id: 'quick_session', icon: '⚡', name: 'Quick Session', desc: 'Complete a session of 10+ putts in 5 minutes or less', points: 150 },
     { id: 'marathon_session', icon: '⏰', name: 'Marathon Session', desc: 'Practice for 60+ minutes in one session', points: 200 },
     { id: 'four_seasons', icon: '🍂', name: 'Four Seasons', desc: 'Practice in all 4 seasons of the year', points: 300 },
 
     // Special Challenges
     { id: 'underdog_victory', icon: '🐕', name: 'Underdog Victory', desc: 'Improve your leaderboard rank by 10+ positions in one week', points: 250 },
     { id: 'personal_best', icon: '🌟', name: 'Personal Best', desc: 'Score 150+ points in a single session', points: 75 },
-    { id: 'double_trouble', icon: '2️⃣', name: 'Double Trouble', desc: 'Complete 2 sessions in one day', points: 100 },
-    { id: 'triple_play', icon: '3️⃣', name: 'Triple Play', desc: 'Complete 3 sessions in one day', points: 200 },
+    { id: 'double_trouble', icon: '2️⃣', name: 'Double Trouble', desc: 'Complete 2 activities (sessions, routines or games) in one day', points: 100 },
+    { id: 'triple_play', icon: '3️⃣', name: 'Triple Play', desc: 'Complete 3 activities (sessions, routines or games) in one day', points: 200 },
     { id: 'new_year_resolution', icon: '🎊', name: 'New Year Resolution', desc: 'Practice on January 1st', points: 100 },
     { id: 'holiday_dedication', icon: '🎄', name: 'Holiday Dedication', desc: 'Practice on a major holiday', points: 150 },
     { id: 'birthday_putts', icon: '🎂', name: 'Birthday Putts', desc: 'Practice on your birthday', points: 100 },
@@ -319,19 +319,19 @@ export const ACHIEVEMENTS_CONFIG = [
 
     // Improvement & Progress
     { id: 'rising_star', icon: '⭐', name: 'Rising Star', desc: 'Improve accuracy by 10% over 10 sessions', points: 200 },
-    { id: 'distance_progression', icon: '📈', name: 'Distance Progression', desc: 'Increase your max distance by 10 feet', points: 150 },
+    { id: 'distance_progression', icon: '📈', name: 'Distance Progression', desc: 'Log a session from 10 feet and another from 40+ feet', points: 150 },
     { id: 'points_surge', icon: '💥', name: 'Points Surge', desc: 'Earn 500+ points in a single day', points: 250 },
     { id: 'consistency_builder', icon: '📊', name: 'Consistency Builder', desc: 'Complete the Consistency Builder routine', points: 200 },
     { id: 'volume_increase', icon: '📈', name: 'Volume Increase', desc: 'Double your average session putts', points: 150 },
     { id: 'personal_record', icon: '🏆', name: 'Personal Record', desc: 'Set a new personal best in any category', points: 100 },
-    { id: 'accuracy_climb', icon: '📊', name: 'Accuracy Climb', desc: 'Achieve your best accuracy 3 sessions in a row', points: 250 },
+    { id: 'accuracy_climb', icon: '📊', name: 'Accuracy Climb', desc: 'Improve your accuracy 3 sessions in a row (10+ putts each)', points: 250 },
     { id: 'points_doubler', icon: '2️⃣', name: 'Points Doubler', desc: 'Earn 2,000+ total points', points: 175 },
 
     // Special Achievements
     { id: 'comeback_kid', icon: '💪', name: 'Comeback Kid', desc: 'Return to practice after a 30+ day gap', points: 150 },
     { id: 'profile_complete', icon: '📝', name: 'Profile Complete', desc: 'Fill out all profile fields', points: 100 },
     { id: 'disc_collector', icon: '🥏', name: 'Disc Collector', desc: 'Add all 3 favorite discs to profile', points: 75 },
-    { id: 'early_adopter', icon: '🌱', name: 'Early Adopter', desc: 'Join in the first month', points: 500 },
+    { id: 'early_adopter', icon: '🌱', name: 'Early Adopter', desc: 'Join in January 2025', points: 500 },
     { id: 'data_enthusiast', icon: '📊', name: 'Data Enthusiast', desc: 'Export your data 10 times', points: 50 },
     { id: 'feedback_contributor', icon: '💬', name: 'Feedback Contributor', desc: 'Submit feedback or a suggestion', points: 100 },
     { id: 'bug_reporter', icon: '🐛', name: 'Bug Reporter', desc: 'Report a bug that gets fixed', points: 200 },
@@ -348,11 +348,11 @@ export const ACHIEVEMENTS_CONFIG = [
     { id: 'finishing_strong', icon: '🏁', name: 'Finishing Strong', desc: 'Complete 5 sessions with 90%+ accuracy', points: 150 },
 
     // Streak & Consistency
-    { id: 'hump_day_hero', icon: '🐪', name: 'Hump Day Hero', desc: 'Practice on 4 Wednesdays in a month', points: 150 },
+    { id: 'hump_day_hero', icon: '🐪', name: 'Hump Day Hero', desc: 'Practice on 4 different Wednesdays', points: 150 },
     { id: 'monday_motivation', icon: '📆', name: 'Monday Motivation', desc: 'Practice on 10 Mondays', points: 125 },
     { id: 'streak_saver', icon: '🛟', name: 'Streak Saver', desc: 'Maintain an 18+ day streak', points: 150 },
     { id: 'twice_is_nice', icon: '✌️', name: 'Twice is Nice', desc: 'Complete 2 activities in one day, 10 different days', points: 200 },
-    { id: 'streak_builder', icon: '🧱', name: 'Streak Builder', desc: 'Achieve a 7+ day streak 3 different times', points: 175 },
+    { id: 'streak_builder', icon: '🧱', name: 'Streak Builder', desc: 'Reach a 21-day streak', points: 175 },
 
     // Game-Specific
     { id: 'atw_traveler', icon: '🌍', name: 'Around the World Traveler', desc: 'Complete Around the World 10 times', points: 200 },

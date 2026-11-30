@@ -399,6 +399,22 @@ class GameTracker {
         };
         const rawGameKey = String(game.gameName || '').toLowerCase().trim().replace(/\s+/g, '_');
         const gameKey = GAME_KEY_ALIASES[rawGameKey] || rawGameKey;
+        // Fold stats saved under legacy full-name keys into the canonical key so
+        // earlier play still counts toward game badges.
+        for (const legacyKey of Object.keys(GAME_KEY_ALIASES)) {
+            const canon = GAME_KEY_ALIASES[legacyKey];
+            if (legacyKey === canon || !user.gameStats[legacyKey]) continue;
+            const from = user.gameStats[legacyKey];
+            const to = user.gameStats[canon] = user.gameStats[canon] || { totalGames: 0, highScore: 0, wins: 0, completions: 0 };
+            for (const [k, v] of Object.entries(from)) {
+                if (typeof v !== 'number') { if (to[k] === undefined) to[k] = v; continue; }
+                if (to[k] === undefined) to[k] = v;
+                else if (/time/i.test(k) && !/under/i.test(k)) to[k] = Math.min(to[k] || v, v || to[k]);
+                else if (/^(best|high|max|longest)/i.test(k) || /streak/i.test(k)) to[k] = Math.max(to[k], v);
+                else to[k] += v;
+            }
+            delete user.gameStats[legacyKey];
+        }
 
         // Initialize this game's stats if not exists
         if (!user.gameStats[gameKey]) {

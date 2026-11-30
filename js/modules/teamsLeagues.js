@@ -192,44 +192,28 @@ class TeamsLeaguesManager {
         const season = this.getCurrentSeason();
 
         try {
-            // First get all users
+            // Candidate pool: top 300 by lifetime points (season XP lives in a per-user
+            // subcollection, so it can't be ordered across users without a new index).
+            // Season docs are fetched in parallel instead of one at a time.
             const usersSnapshot = await this.db.collection('users')
                 .orderBy('totalPoints', 'desc')
-                .limit(100)
+                .limit(300)
                 .get();
 
-            const users = [];
-
-            // For each user, get their season XP from the seasons subcollection
-            for (const userDoc of usersSnapshot.docs) {
+            const candidates = usersSnapshot.docs.filter(d => !d.data().hideFromLeaderboard);
+            const results = await Promise.all(candidates.map(async (userDoc) => {
                 const userData = userDoc.data();
-                
-                // Skip users who have hidden themselves from leaderboard
-                if (userData.hideFromLeaderboard) continue;
-
-                // Try to get season progress
                 let seasonXp = 0;
                 try {
                     const seasonDoc = await this.db.collection('users').doc(userDoc.id)
                         .collection('seasons').doc(season.id).get();
-                    
-                    if (seasonDoc.exists) {
-                        seasonXp = seasonDoc.data().xp || 0;
-                    }
+                    if (seasonDoc.exists) seasonXp = seasonDoc.data().xp || 0;
                 } catch (e) {
-                    // If can't get season data, use 0
                     seasonXp = userData.seasonXp || 0;
                 }
-
-                // Only include users with some XP
-                if (seasonXp > 0) {
-                    users.push({
-                        id: userDoc.id,
-                        ...userData,
-                        seasonXp: seasonXp
-                    });
-                }
-            }
+                return seasonXp > 0 ? { id: userDoc.id, ...userData, seasonXp } : null;
+            }));
+            const users = results.filter(Boolean);
 
             // Sort by Season XP descending
             users.sort((a, b) => (b.seasonXp || 0) - (a.seasonXp || 0));
@@ -347,7 +331,7 @@ class TeamsLeaguesManager {
         }
 
         const season = this.getCurrentSeason();
-        const xpGain = amount || SEASON_CONFIG.xpRewards[xpType] || 0;
+        const xpGain = (amount != null ? amount : SEASON_CONFIG.xpRewards[xpType]) || 0;
 
         try {
             const progressRef = this.db.collection('users').doc(userId)
@@ -447,7 +431,7 @@ class TeamsLeaguesManager {
             season = this.getCurrentSeason();
         }
 
-        const xpLoss = amount || SEASON_CONFIG.xpRewards[xpType] || 0;
+        const xpLoss = (amount != null ? amount : SEASON_CONFIG.xpRewards[xpType]) || 0;
 
         try {
             const progressRef = this.db.collection('users').doc(userId)

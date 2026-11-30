@@ -1,3 +1,12 @@
+## v10.6.8
+- **Time-of-day badges ignore backdated sessions.** A session's timestamp is when it was saved, so a session logged late for an earlier day could earn Early Bird, Night Owl, Golden Hour, Palindrome etc. Hour-based badges now only count sessions logged on the day they happened. Day-of-week and day-count badges (Hump Day Hero, Monday Motivation, Weekend Warrior, First Week, Season Starter/Finisher) now use the session's own date.
+- **Four badges that could never be earned now work:** Triple Perfect (3 consecutive 100% sessions, 10+ putts each), Accuracy Climb (accuracy improves 3 sessions in a row), Daily Hundred (100+ makes in a day) and Birthday Putts (needs a birthday on the profile; session must be logged that day).
+- **Descriptions now match what the code checks:** Streak Builder, Month Complete, Hump Day Hero, Quick Session, Distance Progression, Weekend Streak, Double Trouble, Triple Play, World Champion, Early Adopter.
+- **Legacy game stats:** stats saved under the old full-name keys (e.g. distance_ladder_challenge) are folded into the current keys the next time a game is played, so earlier play counts toward game badges.
+- **Season XP leaderboard:** candidate pool raised from the top 100 to the top 300 by lifetime points, and season data loads in parallel (faster).
+- **XP amounts of 0** are no longer replaced by the default reward.
+- **Nav at 641-768px wide** (small tablets, narrow windows) stacked into a vertical list; it is a row again.
+
 ## v10.6.7
 - **Fixed "NaN:NaN" timer** in the header of the live tournament view when opened from a live banner (guest side). The timer now defaults to 0:00. Verified on the live two-device test: guest sees bracket, scores sync both ways within a second, and Made/Missed is hidden when it isn't your turn.
 

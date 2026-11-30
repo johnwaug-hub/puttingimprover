@@ -113,7 +113,10 @@ body.dark-mode::before { background: rgba(22, 20, 18, .82); }
 .tabs.tabs-mobile > .tab { flex: 1 1 0; min-width: 0; padding: .4rem .1rem; }
 
 @media (min-width: 641px) {
-    .tabs { display: flex; padding: .35rem; border-radius: var(--pi-radius); box-shadow: var(--pi-shadow); }
+    .tabs { display: flex; flex-direction: row !important; flex-wrap: nowrap !important; align-items: stretch; padding: .35rem; border-radius: var(--pi-radius); box-shadow: var(--pi-shadow); }
+    .tabs > .tab { width: auto !important; }
+    /* styles.css forces `.container > div:first-child` to a column up to 768px wide; beat it by id */
+    #main-tabs.tabs { flex-direction: row !important; }
     .tabs > .tab { flex: 1 1 0; flex-direction: row; gap: 8px; padding: .6rem 1rem; }
     .tabs > .tab .tab-label { font-size: .9rem; }
 }
