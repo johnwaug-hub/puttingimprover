@@ -82,7 +82,7 @@
   /* Tab bar styling lives in css/redesign.css */
 }
     </style>
-    <link rel="stylesheet" href="css/redesign.css?v=10.7.3">
+    <link rel="stylesheet" href="css/redesign.css?v=10.8.0">
 </head>
 <body>
     <!-- Main application container -->
@@ -96,7 +96,7 @@
         const isCapacitorNative = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
 
         // App version tracking
-        const APP_VERSION = '10.7.3';
+        const APP_VERSION = '10.8.0';
         const STORED_VERSION = localStorage.getItem('app_version');
 
         // Check if version changed - show notification instead of forcing reload
@@ -122,6 +122,8 @@
         // Register service worker for PWA functionality (skip in native Capacitor app)
         if ('serviceWorker' in navigator && !isCapacitorNative) {
             window.addEventListener('load', () => {
+                // A page that already had a controlling worker is running OLD code when a new one takes over
+                const hadController = !!navigator.serviceWorker.controller;
                 navigator.serviceWorker.register('/service-worker.js')
                     .then((registration) => {
                         console.log('ServiceWorker registered:', registration.scope);
@@ -139,8 +141,9 @@
                             newWorker.addEventListener('statechange', () => {
                                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                                     console.log('✅ New version ready');
-                                    // Show update toast - let user decide when to reload
-                                    showUpdateAvailableToast(newWorker);
+                                    // The worker activates immediately (skipWaiting + claim); the
+                                    // controllerchange handler below reloads when it is safe.
+                                    window.pendingWorker = newWorker;
                                 }
                             });
                         });
@@ -152,11 +155,49 @@
                 // Handle service worker controller change
                 let refreshing = false;
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    if (!refreshing) {
-                        refreshing = true;
-                        console.log('🔄 Service worker updated');
-                    }
+                    if (refreshing) return;
+                    refreshing = true;
+                    console.log('🔄 Service worker updated');
+                    if (hadController) scheduleAutoUpdate();
                 });
+            });
+        }
+
+        // ---- Automatic update -------------------------------------------------
+        // When a new version takes over, reload so nobody has to hard-refresh - but never while
+        // someone is mid-activity (scoring, a dialog, typing). If busy: show the manual toast,
+        // retry every 20s, and reload the moment the app is sent to the background.
+        function autoUpdateBusy() {
+            try {
+                const s = (window.app && window.app.state) || {};
+                if (s.simpleScorer || s.showBulkLogWizard || s.showAddSession || s.showProfileModal ||
+                    s.tournamentState || s.liveSessionId) return true;
+            } catch (e) { /* ignore */ }
+            if (document.querySelector('.modal-overlay, .gs-overlay, .simple-scorer-overlay, .bulk-wizard-overlay, #confirmation-modal')) return true;
+            const a = document.activeElement;
+            return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+        }
+
+        function tryAutoUpdate() {
+            if (autoUpdateBusy()) return false;
+            // Loop guard: never auto-reload twice within a minute
+            let last = 0;
+            try { last = Number(sessionStorage.getItem('pi_auto_reload')) || 0; } catch (e) { /* ignore */ }
+            if (Date.now() - last < 60000) return true;
+            try { sessionStorage.setItem('pi_auto_reload', String(Date.now())); } catch (e) { /* ignore */ }
+            window.location.reload();
+            return true;
+        }
+
+        let autoUpdateTimer = null;
+        function scheduleAutoUpdate() {
+            if (autoUpdateTimer || tryAutoUpdate()) return;
+            showUpdateAvailableToast(window.pendingWorker || null);
+            autoUpdateTimer = setInterval(() => {
+                if (tryAutoUpdate()) { clearInterval(autoUpdateTimer); autoUpdateTimer = null; }
+            }, 20000);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') tryAutoUpdate();
             });
         }
 

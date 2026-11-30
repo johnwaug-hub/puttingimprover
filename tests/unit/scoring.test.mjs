@@ -19,6 +19,7 @@ const realLog = console.log;
 console.log = () => {};
 const calc = await import(new URL('js/utils/calculations.js', root));
 const tournament = await import(new URL('js/modules/tournament.js', root));
+const greeting = await import(new URL('js/utils/dailyGreeting.js', root));
 console.log = realLog;
 
 /** Pull a plain function out of a source file by name, so it can be tested without loading browser-only imports. */
@@ -214,4 +215,75 @@ test('offline queue stops auto-retrying an item after repeated failures and rese
     assert.equal(q.getQueue()[0].attempts, 0);
     q.removeFromQueue(item.id);
     assert.equal(q.getQueueCount(), 0);
+});
+
+// ---------------------------------------------------------------- daily Home headline
+test('daily headlines: a large, clean list', () => {
+    const list = greeting.DAILY_HEADLINES;
+    assert.ok(list.length >= 200, `only ${list.length} headlines`);
+    assert.equal(new Set(list.map(s => s.toLowerCase())).size, list.length, 'duplicate headline');
+    for (const s of list) {
+        assert.ok(s.length > 0 && s.length <= 44, `bad length: ${s}`);
+        assert.ok(!/[<>&]/.test(s), `markup characters in: ${s}`);
+        assert.equal(s, s.trim());
+    }
+});
+
+test('daily headline: same all day, changes at local midnight, never repeats back to back', () => {
+    const noon = new Date(2027, 0, 1, 12, 0), lateNight = new Date(2027, 0, 1, 23, 59), nextMorning = new Date(2027, 0, 2, 0, 1);
+    assert.equal(greeting.getDailyHeadline(noon), greeting.getDailyHeadline(lateNight));
+    assert.notEqual(greeting.getDailyHeadline(lateNight), greeting.getDailyHeadline(nextMorning));
+    let prev = null;
+    for (let i = 0; i < 800; i++) {
+        const h = greeting.getDailyHeadline(new Date(2026, 10, 29 + i, 9));
+        assert.notEqual(h, prev, `repeated on day ${i}`);
+        prev = h;
+    }
+});
+
+test('daily headline: every line is used exactly once per cycle (including across DST changes)', () => {
+    const n = greeting.DAILY_HEADLINES.length;
+    for (const start of [new Date(2027, 0, 1), new Date(2027, 2, 1)]) { // the second cycle spans spring-forward
+        const seen = new Set();
+        for (let i = 0; i < n; i++) seen.add(greeting.getDailyHeadline(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12)));
+        assert.equal(seen.size, n);
+    }
+    // local day numbers stay consecutive over the 23-hour spring-forward day
+    assert.equal(greeting.localDayNumber(new Date(2027, 2, 15, 0, 5)) - greeting.localDayNumber(new Date(2027, 2, 13, 23, 55)), 2);
+});
+
+// ---------------------------------------------------------------- auto-update on new version
+test('auto-update reloads only when the user is idle, and never loops', () => {
+    const html = read('index.html');
+    const busyFn = html.match(/function autoUpdateBusy\(\) \{[\s\S]*?\n        \}\n/)[0];
+    const tryFn = html.match(/function tryAutoUpdate\(\) \{[\s\S]*?\n        \}\n/)[0];
+
+    function makeEnv({ state = {}, overlay = false, activeTag = 'BODY', last = null } = {}) {
+        const store = last ? { pi_auto_reload: String(last) } : {};
+        const env = {
+            reloads: 0,
+            window: { app: { state }, location: { reload() { env.reloads++; } } },
+            document: { querySelector: () => (overlay ? {} : null), activeElement: { tagName: activeTag } },
+            sessionStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
+            Date
+        };
+        env.run = new Function('window', 'document', 'sessionStorage', 'Date', `${busyFn}\n${tryFn}\nreturn { autoUpdateBusy, tryAutoUpdate };`)(env.window, env.document, env.sessionStorage, Date);
+        return env;
+    }
+
+    const idle = makeEnv();
+    assert.equal(idle.run.tryAutoUpdate(), true);
+    assert.equal(idle.reloads, 1, 'idle page should reload');
+
+    for (const busyState of [{ simpleScorer: true }, { showBulkLogWizard: true }, { showAddSession: true }, { showProfileModal: true }, { tournamentState: {} }, { liveSessionId: 'abc' }]) {
+        const e = makeEnv({ state: busyState });
+        assert.equal(e.run.tryAutoUpdate(), false, JSON.stringify(busyState));
+        assert.equal(e.reloads, 0);
+    }
+    assert.equal(makeEnv({ overlay: true }).run.tryAutoUpdate(), false, 'open dialog blocks reload');
+    assert.equal(makeEnv({ activeTag: 'INPUT' }).run.tryAutoUpdate(), false, 'typing blocks reload');
+
+    const looped = makeEnv({ last: Date.now() - 5000 });
+    looped.run.tryAutoUpdate();
+    assert.equal(looped.reloads, 0, 'must not reload twice within a minute');
 });

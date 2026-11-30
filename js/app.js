@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.7.3 (In-app confirmations replace browser popups)
+ * Version: 10.8.0 (Daily Home headline, automatic update reload)
  * Last Updated: July 2026
  */
 
@@ -42,6 +42,7 @@ import { showBetterError, showValidationError, showNetworkError, showFirebaseErr
 import { initErrorReporter } from './modules/errorReporter.js';
 import { initAccessibility } from './modules/a11y.js';
 import { pushManager } from './modules/push.js';
+import { getDailyHeadline } from './utils/dailyGreeting.js';
 import { routineTracker } from './modules/routineTracker.js';
 import { gameTracker } from './modules/gameTracker.js';
 import { putterRatingManager, RATING_TIERS, SCRATCH_BASELINES } from './modules/putterRating.js';
@@ -3227,7 +3228,7 @@ class App {
                 <div class="view ${this.state.currentView === 'home' ? 'active' : ''}" id="home-view">
                     <div class="home-greeting">
                         <div class="home-hello">Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}, ${((userManager.getCurrentUser() || {}).displayName || (userManager.getCurrentUser() || {}).name || 'Putter').split(' ')[0]}</div>
-                        <h2 class="home-title">Ready to putt?</h2>
+                        <h2 class="home-title">${getDailyHeadline()}</h2>
                     </div>
 
                     <!-- Statistics Cards -->
