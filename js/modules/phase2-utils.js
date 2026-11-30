@@ -103,6 +103,14 @@ export function showConfirmModal(options) {
         };
         const icon = icons[type] || icons.warning;
 
+        // Text is escaped: messages include user-controlled names (display names, routine names),
+        // and this used to be inserted as raw HTML.
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const safeTitle = esc(title);
+        const safeMessage = esc(message).replace(/\n/g, '<br>');
+        const safeConfirm = esc(confirmText);
+        const safeCancel = esc(cancelText);
+
         // Button styles based on type
         const confirmClass = type === 'danger' ? 'btn-danger' : 'btn-primary';
 
@@ -116,12 +124,12 @@ export function showConfirmModal(options) {
                     <span>${icon}</span>
                 </div>
                 <div class="pi-confirm-body">
-                    <h2 class="pi-confirm-title" id="modal-title">${title}</h2>
-                    <p class="pi-confirm-message">${message}</p>
+                    <h2 class="pi-confirm-title" id="modal-title">${safeTitle}</h2>
+                    <p class="pi-confirm-message">${safeMessage}</p>
                 </div>
                 <div class="pi-confirm-footer">
-                    <button class="btn btn-secondary" id="modal-cancel">${cancelText}</button>
-                    <button class="btn ${confirmClass}" id="modal-confirm">${confirmText}</button>
+                    <button class="btn btn-secondary" id="modal-cancel">${safeCancel}</button>
+                    <button class="btn ${confirmClass}" id="modal-confirm">${safeConfirm}</button>
                 </div>
             </div>
         `;

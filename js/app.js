@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.7.2 (Friends: unfriend and re-add fixes)
+ * Version: 10.7.3 (In-app confirmations replace browser popups)
  * Last Updated: July 2026
  */
 
@@ -2209,7 +2209,7 @@ class App {
         try {
             const user = userManager.getCurrentUser();
 
-            if (!confirm('Are you sure you want to reject this game? It will be permanently deleted.')) {
+            if (!(await this.confirmAction('Are you sure you want to reject this game? It will be permanently deleted.', { title: 'Reject game', confirmText: 'Reject' }))) {
                 return;
             }
 
@@ -2270,7 +2270,7 @@ class App {
                 ? `${routine.totalStats.totalMakes}/${routine.totalStats.totalAttempts} (${routine.totalStats.overallPercentage?.toFixed(1) || '0.0'}%)`
                 : 'N/A';
 
-            const confirmed = confirm(
+            const confirmed = await this.confirmAction(
                 `Are you sure you want to delete this routine?\n\n` +
                 `Routine: ${routine.routineName}\n` +
                 `Duration: ${routine.duration || 0} minutes\n` +
@@ -2369,7 +2369,7 @@ class App {
                 throw new Error('Game not found');
             }
 
-            const confirmed = confirm(
+            const confirmed = await this.confirmAction(
                 `Are you sure you want to delete this game?\n\n` +
                 `Game: ${game.gameName}\n` +
                 `Score: ${game.score}\n` +
@@ -2582,7 +2582,7 @@ class App {
      * Delete a custom routine
      */
     async deleteCustomRoutine(routineId) {
-        if (!confirm('Are you sure you want to delete this routine? This cannot be undone.')) {
+        if (!(await this.confirmAction('Are you sure you want to delete this routine? This cannot be undone.', { title: 'Delete routine', confirmText: 'Delete' }))) {
             return;
         }
 
@@ -2604,7 +2604,7 @@ class App {
      * Delete a custom game
      */
     async deleteCustomGame(gameId) {
-        if (!confirm('Are you sure you want to delete this game? This cannot be undone.')) {
+        if (!(await this.confirmAction('Are you sure you want to delete this game? This cannot be undone.', { title: 'Delete game', confirmText: 'Delete' }))) {
             return;
         }
 
@@ -7181,7 +7181,7 @@ class App {
             ? challenge.toDisplayName
             : challenge.fromDisplayName;
 
-        const confirmed = confirm(
+        const confirmed = await this.confirmAction(
             `Quit Challenge?\n\nAre you sure you want to quit this challenge? This will delete it for both you and ${opponentName}.`
         );
 
@@ -8748,6 +8748,15 @@ class App {
             console.error('Error sending friend request:', error);
             this.showToast({ title: 'Failed to send request', type: 'error' });
         }
+    }
+
+    /**
+     * Ask the user to confirm an action with the app's own dialog.
+     * (window.confirm() is blocked in embedded browsers and unreliable in the Android wrapper.)
+     * @returns {Promise<boolean>}
+     */
+    confirmAction(message, { title = 'Please confirm', confirmText = 'Confirm', type = 'danger' } = {}) {
+        return showConfirmModal({ title, message, type, confirmText, cancelText: 'Cancel' });
     }
 
     /**
@@ -12170,7 +12179,7 @@ class App {
         document.querySelectorAll('.delete-h2h-btn').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const challengeId = btn.dataset.challengeId;
-                if (confirm('Are you sure you want to cancel this challenge?')) {
+                if (await this.confirmAction('Are you sure you want to cancel this challenge?', { title: 'Cancel challenge', confirmText: 'Cancel challenge' })) {
                     await this.deleteH2HChallenge(challengeId);
                 }
             });
@@ -12944,7 +12953,7 @@ class App {
                 const memberName = button.dataset.memberName;
                 console.log('👑 Transferring captain to:', memberId, memberName);
                 if (memberId && memberName) {
-                    if (confirm(`Transfer captain role to ${memberName}? You will no longer be captain.`)) {
+                    if (await this.confirmAction(`Transfer captain role to ${memberName}? You will no longer be captain.`, { title: 'Transfer captain', confirmText: 'Transfer', type: 'warning' })) {
                         await this.transferCaptain(memberId);
                     }
                 }
@@ -12955,7 +12964,7 @@ class App {
         const leaveTeamBtn = document.getElementById('leaveTeamBtn');
         if (leaveTeamBtn) {
             leaveTeamBtn.addEventListener('click', async () => {
-                if (confirm('Are you sure you want to leave your team?')) {
+                if (await this.confirmAction('Are you sure you want to leave your team?', { title: 'Leave team', confirmText: 'Leave' })) {
                     await this.leaveTeam();
                 }
             });
@@ -12965,7 +12974,7 @@ class App {
         const deleteTeamBtn = document.getElementById('deleteTeamBtn');
         if (deleteTeamBtn) {
             deleteTeamBtn.addEventListener('click', async () => {
-                if (confirm('Are you sure you want to DELETE your team? This will remove all members and cannot be undone!')) {
+                if (await this.confirmAction('Are you sure you want to DELETE your team? This will remove all members and cannot be undone!', { title: 'Delete team', confirmText: 'Delete team' })) {
                     await this.deleteTeam();
                 }
             });
@@ -16689,8 +16698,8 @@ class App {
     /**
      * Around the World - Reset game
      */
-    handleAroundTheWorldReset() {
-        if (confirm('Reset the game? All progress will be lost.')) {
+    async handleAroundTheWorldReset() {
+        if (await this.confirmAction('Reset the game? All progress will be lost.', { title: 'Reset game', confirmText: 'Reset' })) {
             this.state.aroundTheWorldState = null;
             this.updateBulkLogWizardUI();
         }
@@ -16966,8 +16975,8 @@ class App {
     /**
      * Horse - Reset game
      */
-    handleHorseReset() {
-        if (confirm('Reset the game? All progress will be lost.')) {
+    async handleHorseReset() {
+        if (await this.confirmAction('Reset the game? All progress will be lost.', { title: 'Reset game', confirmText: 'Reset' })) {
             this.state.horseState = null;
             this.updateBulkLogWizardUI();
         }
@@ -17221,8 +17230,8 @@ class App {
     /**
      * Ladder - Reset game
      */
-    handleLadderReset() {
-        if (confirm('Reset the game? All progress will be lost.')) {
+    async handleLadderReset() {
+        if (await this.confirmAction('Reset the game? All progress will be lost.', { title: 'Reset game', confirmText: 'Reset' })) {
             this.state.ladderState = null;
             this.updateBulkLogWizardUI();
         }
@@ -17453,8 +17462,8 @@ class App {
     /**
      * Par Game - Reset game
      */
-    handleParReset() {
-        if (confirm('Reset the game? All progress will be lost.')) {
+    async handleParReset() {
+        if (await this.confirmAction('Reset the game? All progress will be lost.', { title: 'Reset game', confirmText: 'Reset' })) {
             this.state.parGameState = null;
             this.updateBulkLogWizardUI();
         }

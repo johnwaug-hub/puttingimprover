@@ -633,7 +633,7 @@ export const profileModalMethods = {
                 const unlinkGoogleBtn = document.getElementById('unlinkGoogleBtn');
                 if (unlinkGoogleBtn) {
                     unlinkGoogleBtn.addEventListener('click', async () => {
-                        if (!confirm('Unlink your Google account? You will still be able to sign in with email/password.')) return;
+                        if (!(await this.confirmAction('Unlink your Google account? You will still be able to sign in with email/password.', { title: 'Unlink Google', confirmText: 'Unlink', type: 'warning' }))) return;
                         try {
                             unlinkGoogleBtn.disabled = true;
                             unlinkGoogleBtn.textContent = '⏳...';
@@ -653,7 +653,7 @@ export const profileModalMethods = {
                 const unlinkAppleBtn = document.getElementById('unlinkAppleBtn');
                 if (unlinkAppleBtn) {
                     unlinkAppleBtn.addEventListener('click', async () => {
-                        if (!confirm('Unlink your Apple account? You will still be able to sign in with email/password.')) return;
+                        if (!(await this.confirmAction('Unlink your Apple account? You will still be able to sign in with email/password.', { title: 'Unlink Apple', confirmText: 'Unlink', type: 'warning' }))) return;
                         try {
                             unlinkAppleBtn.disabled = true;
                             unlinkAppleBtn.textContent = '⏳...';

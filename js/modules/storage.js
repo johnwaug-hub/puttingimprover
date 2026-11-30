@@ -608,7 +608,14 @@ class StorageManager {
             if (!weatherData) {
                 try {
                     const { weatherService } = await import('./weather.js');
-                    weatherData = await fetchWeatherForPlayer(gameCompletion.userId, weatherService);
+                    // (fetchWeatherForPlayer lives in app.js and isn't visible here, so do the lookup inline)
+                    const playerUser = await this.getUser(gameCompletion.userId);
+                    if (weatherService && playerUser?.weatherEnabled && playerUser?.location?.zipCode) {
+                        weatherData = await weatherService.getWeatherByZipCode(
+                            playerUser.location.zipCode,
+                            playerUser.location.country || 'us'
+                        );
+                    }
                 } catch (e) {
                     // Silently fail — weather is optional
                 }

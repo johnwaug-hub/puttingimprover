@@ -1,3 +1,9 @@
+## v10.7.3
+- **All remaining browser `confirm()` popups replaced with the app's own dialog:** reject game, delete routine/game/custom routine/custom game, quit challenge, cancel head-to-head, transfer captain, leave team, delete team, reset game (Around the World, HORSE, Ladder, Par) and unlink Google/Apple. Embedded browsers block the native popup (so the buttons silently did nothing) and it is unreliable in the Android wrapper.
+- **Security: confirmation dialogs now escape their text.** They inserted the message as raw HTML, and messages include user-controlled names (display names, routine names), so a crafted name could inject markup. Text is now escaped; line breaks are preserved.
+- **Fixed:** interactive games never got weather attached (a helper that only exists in app.js was called from the storage module; the error was swallowed).
+- The service worker update check no longer throws an unhandled error when it runs offline or mid-deploy.
+
 ## v10.7.2
 - **Friends: accepting a request never added the person to anyone's friends list.** Accepting created the friendship records, but the list only read an older separate collection, so newly accepted friends never showed up on either side (and a re-sent invite seemed to vanish). The list now reads both.
 - **Re-adding someone after a failed removal failed.** The friendship records already existed and could not be written again, so Accept errored after already marking the request accepted. Re-writing the same friendship is now allowed, and if creating the friendship still fails the request goes back to pending so it can be retried.

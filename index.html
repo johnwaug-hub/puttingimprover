@@ -82,7 +82,7 @@
   /* Tab bar styling lives in css/redesign.css */
 }
     </style>
-    <link rel="stylesheet" href="css/redesign.css?v=10.7.2">
+    <link rel="stylesheet" href="css/redesign.css?v=10.7.3">
 </head>
 <body>
     <!-- Main application container -->
@@ -96,7 +96,7 @@
         const isCapacitorNative = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
 
         // App version tracking
-        const APP_VERSION = '10.7.2';
+        const APP_VERSION = '10.7.3';
         const STORED_VERSION = localStorage.getItem('app_version');
 
         // Check if version changed - show notification instead of forcing reload
@@ -128,7 +128,7 @@
 
                         // Check for updates every 2 minutes (balanced)
                         setInterval(() => {
-                            registration.update();
+                            registration.update().catch(() => {}); // offline / mid-deploy: try again next interval
                         }, 120000);
 
                         // Handle updates - show non-blocking notification
