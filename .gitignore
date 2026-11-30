@@ -18,3 +18,10 @@ Claude outputs/
 local.properties
 *.jks
 *.keystore
+
+.idea/
+www/
+android/.idea/
+android/local.properties
+*.jks
+*.keystore
