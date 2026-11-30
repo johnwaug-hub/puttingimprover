@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.6.5 (Fix host setup screen flipping to guest waiting screen)
+ * Version: 10.6.6 (Forgot password link on email sign-in)
  * Last Updated: July 2026
  */
 
@@ -3826,6 +3826,10 @@ class App {
                             <div class="form-group">
                                 <input type="password" id="passwordInput" placeholder="Password (min 6 characters)" required style="width: 100%; padding: 0.75rem; margin-bottom: 1rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem;">
                             </div>
+                            ${!this.state.isSignUp ? `
+                            <p style="text-align: right; margin: -0.5rem 0 1rem; font-size: 0.85rem;">
+                                <a href="#" id="forgotPasswordLink" style="color: #FF6B35; text-decoration: none; font-weight: 600;">Forgot password?</a>
+                            </p>` : ''}
                             <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.875rem;">
                                 ${this.state.isSignUp ? 'Create Account' : 'Sign In'}
                             </button>
@@ -14480,6 +14484,21 @@ class App {
 
             // Add listener to the new form
             newAuthForm.addEventListener('submit', (e) => this.handleEmailAuth(e));
+        }
+
+        // Forgot password: email a reset link to the address typed above
+        const forgotLink = document.getElementById('forgotPasswordLink');
+        if (forgotLink) {
+            forgotLink.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('emailInput')?.value || '';
+                try {
+                    await authManager.sendPasswordReset(email);
+                    this.showCustomAlert('If an account exists for that email, a password reset link is on its way. Check your spam folder too.', 'success');
+                } catch (error) {
+                    this.showCustomAlert(error.message, 'error');
+                }
+            });
         }
 
         // Toggle between sign in and sign up

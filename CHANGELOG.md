@@ -1,3 +1,6 @@
+## v10.6.6
+- **Forgot password:** the email sign-in form had no way to reset a password. Added a "Forgot password?" link that emails a reset link to the address typed in the email field (shows the same confirmation whether or not an account exists, so it can't be used to look up who has an account).
+
 ## v10.6.5
 - **Fixed the "Waiting for the host to draw the bracket" screen appearing on the HOST's own setup screen.** Reproduced on the live app: after the wizard's Start Scoring, changing the match format, distance or grand-final rule re-rendered the setup as the guest waiting screen. The host check compared against a host id that isn't recorded until the bracket is drawn; it now uses the explicit guest flag that is only set when a device opens someone else's live tournament.
 

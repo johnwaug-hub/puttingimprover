@@ -196,6 +196,24 @@ class AuthManager {
         }
     }
 
+    /**
+     * Send a password reset email. Always resolves the same way for unknown
+     * addresses so the form can't be used to discover which emails have accounts.
+     */
+    async sendPasswordReset(email) {
+        const clean = (email || '').trim();
+        if (!clean) throw new Error('Enter your email address first.');
+        try {
+            await this.auth.sendPasswordResetEmail(clean);
+        } catch (error) {
+            console.error('❌ Password reset error:', error);
+            if (error.code === 'auth/invalid-email') throw new Error('That email address looks invalid.');
+            if (error.code === 'auth/too-many-requests') throw new Error('Too many attempts. Please wait a few minutes and try again.');
+            if (error.code === 'auth/user-not-found') return; // don't reveal whether the account exists
+            throw new Error(error.message || 'Could not send the reset email.');
+        }
+    }
+
     async signInWithEmail(email, password) {
         if (this.isSigningIn) {
             throw new Error('Sign-in already in progress, please wait...');
