@@ -287,3 +287,12 @@ test('auto-update reloads only when the user is idle, and never loops', () => {
     looped.run.tryAutoUpdate();
     assert.equal(looped.reloads, 0, 'must not reload twice within a minute');
 });
+
+// ---- What's New release notes stay in step with the shipped version ----
+import { RELEASES } from '../../js/modules/whatsNew.js';
+test('What\'s New: newest release matches package.json and index.html versions', () => {
+    const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    assert.equal(RELEASES[0].version, pkg.version, 'add a RELEASES entry in js/modules/whatsNew.js for this version');
+    assert.match(html, new RegExp(`APP_VERSION = '${pkg.version.replace(/\./g, '\\.')}'`));
+});

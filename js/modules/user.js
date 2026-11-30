@@ -10,6 +10,7 @@
  */
 
 import { storageManager } from './storage.js';
+import { showChoiceModal } from './dialogs.js';
 import { calculateSessionPoints, calculateStats, calculateAllActivitiesStreaks } from '../utils/calculations.js';
 import { validateSessionInput } from '../utils/validation.js';
 import { CONSTANTS, ACHIEVEMENTS_CONFIG } from '../config/constants.js';
@@ -75,10 +76,15 @@ class UserManager {
             }
 
             // Prompt for gender
-            const gender = prompt('Please select your gender:\nType "male" or "female":', 'male');
-            const validGender = (gender && (gender.toLowerCase() === 'male' || gender.toLowerCase() === 'female'))
-                ? gender.toLowerCase()
-                : 'male'; // Default to male if invalid input
+            // (used for the leaderboard male/female filters). Can't be dismissed; falls back to 'male' as before.
+            const gender = await showChoiceModal({
+                title: 'Welcome to Putting Improver',
+                message: 'Pick your leaderboard division. You can change it later in your profile.',
+                icon: '👋',
+                allowCancel: false,
+                choices: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]
+            });
+            const validGender = (gender === 'male' || gender === 'female') ? gender : 'male';
 
             user = {
                 id: firebaseUser.uid,

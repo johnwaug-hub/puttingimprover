@@ -13,6 +13,7 @@ import { achievementManager } from '../modules/achievements.js';
 import { analyticsManager } from '../modules/analytics.js';
 import { authManager } from '../modules/auth.js';
 import { backgroundManager } from '../modules/backgrounds.js';
+import { showInputModal } from '../modules/dialogs.js';
 import { pushManager } from '../modules/push.js';
 import { putterRatingManager } from '../modules/putterRating.js';
 import { storageManager } from '../modules/storage.js';
@@ -871,7 +872,17 @@ export const profileModalMethods = {
      * Handle profile picture change
      */
     async handleProfilePictureChange() {
-        const url = prompt('Enter image URL for your profile picture:');
+        const url = await showInputModal({
+            title: 'Profile picture',
+            message: 'Paste the web address of an image.',
+            label: 'Image URL',
+            placeholder: 'https://example.com/photo.jpg',
+            inputType: 'url',
+            confirmText: 'Use this picture',
+            icon: '🖼️',
+            validate: (v) => !v ? 'Enter an image address.'
+                : /^https:\/\/\S+$/i.test(v) ? '' : 'The address must start with https://'
+        });
         if (url) {
             this.state.selectedUserProfile.profilePictureURL = url;
             this.render();

@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.8.0 (Daily Home headline, automatic update reload)
+ * Version: 10.9.0 (What's New viewer, in-app input dialogs)
  * Last Updated: July 2026
  */
 
@@ -65,6 +65,8 @@ import {
     emptyStates
 } from './modules/phase2-utils.js';
 import { getLocalDateString, getYesterdayLocalDateString, fetchWeatherForPlayer } from './utils/appHelpers.js';
+import { showChoiceModal } from './modules/dialogs.js';
+import { showWhatsNew, updateBadgeDot } from './modules/whatsNew.js';
 import { bulkWizardMethods } from './views/bulkWizard.js';
 import { liveTournamentMethods } from './views/liveTournament.js';
 import { profileModalMethods } from './views/profileModal.js';
@@ -2738,14 +2740,13 @@ class App {
      * Rate a community routine
      */
     async rateRoutine(routineId) {
-        const rating = prompt('Rate this routine from 1 to 5 stars:', '5');
-        if (!rating) return;
-
-        const ratingNum = parseInt(rating);
-        if (isNaN(ratingNum) || ratingNum < 1 || ratingNum > 5) {
-            this.showCustomAlert('Please enter a number between 1 and 5', 'warning');
-            return;
-        }
+        const ratingNum = await showChoiceModal({
+            title: 'Rate this routine',
+            message: 'How many stars?',
+            icon: '⭐',
+            choices: [1, 2, 3, 4, 5].map(n => ({ value: n, label: '★'.repeat(n), sub: String(n) }))
+        });
+        if (!ratingNum) return;
 
         try {
             const user = userManager.getCurrentUser();
@@ -19694,6 +19695,11 @@ class App {
 Object.assign(App.prototype, bulkWizardMethods, liveTournamentMethods, profileModalMethods, h2hChallengeMethods, teamMethods);
 
 // Create and export app instance
+// Version badge (bottom-right, created in index.html) opens the What's New viewer.
+window.showWhatsNew = (version) => showWhatsNew(version || window.APP_VERSION);
+window.__piUpdateBadgeDot = () => updateBadgeDot(window.APP_VERSION);
+window.__piUpdateBadgeDot();
+
 export const app = new App();
 
 // Make app globally accessible for onclick handlers
