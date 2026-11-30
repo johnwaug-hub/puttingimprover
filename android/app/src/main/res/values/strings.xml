@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Putting Improver</string>
+    <string name="title_activity_main">Putting Improver</string>
+    <string name="package_name">com.lockjawdiscgolf.puttingimprover</string>
+    <string name="custom_url_scheme">com.lockjawdiscgolf.puttingimprover</string>
+</resources>

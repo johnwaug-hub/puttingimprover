@@ -3,7 +3,7 @@
  * PUTTING IMPROVER — Code Protection Layer
  * ============================================================================
  * 
- * © 2024-2026 Lock Jaw Disc Golf / John Waugaman. All rights reserved.
+ * © 2024-2027 Lock Jaw Disc Golf / John Waugaman. All rights reserved.
  * 
  * PROPRIETARY AND CONFIDENTIAL
  * 
@@ -53,7 +53,7 @@
             infoStyle
         );
         console.log(
-            '%c© 2024-2026 Lock Jaw Disc Golf. All rights reserved.\nContact: lockjawdiscgolf@gmail.com\nPatent Pending.',
+            '%c© 2024-2027 Lock Jaw Disc Golf. All rights reserved.\nContact: lockjawdiscgolf@gmail.com\nPatent Pending.',
             smallStyle
         );
     } catch(e) {}

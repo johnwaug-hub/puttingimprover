@@ -381,7 +381,24 @@ class GameTracker {
         if (!user.gameStats) user.gameStats = {};
 
         // Normalize game name to key (lowercase, underscores)
-        const gameKey = game.gameName.toLowerCase().replace(/\s+/g, '_');
+        // Map full game names/ids to the short keys the stats switch below and the
+        // achievement checks use. Without this, "Distance Ladder Challenge" was
+        // stored as distance_ladder_challenge, never matched its case, and the
+        // Horse / Putt 100 / Ladder / Perfect 10 / Par badges could never unlock.
+        const GAME_KEY_ALIASES = {
+            'horse_(disc_golf_edition)': 'horse',
+            'distance_ladder_challenge': 'distance_ladder',
+            'ladder_challenge': 'distance_ladder',
+            'perfect_10_challenge': 'perfect_ten',
+            'perfect_10': 'perfect_ten',
+            'putting_par_game': 'putting_par',
+            'par_game': 'putting_par',
+            'putt_100_by_10': 'putt_100',
+            'putt_100_by_5': 'putt_100',
+            'putt_100_by_2': 'putt_100'
+        };
+        const rawGameKey = String(game.gameName || '').toLowerCase().trim().replace(/\s+/g, '_');
+        const gameKey = GAME_KEY_ALIASES[rawGameKey] || rawGameKey;
 
         // Initialize this game's stats if not exists
         if (!user.gameStats[gameKey]) {

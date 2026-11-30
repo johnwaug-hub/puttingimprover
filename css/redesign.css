@@ -1,0 +1,203 @@
+/**
+ * Putting Improver - v10.6.0 redesign layer.
+ * Loaded last. Desert palette, bottom navigation, segmented sub-tabs,
+ * floating Log button, Home screen, and the add-session form as a bottom
+ * sheet on phones. Logic is untouched; this only restyles markup.
+ */
+:root {
+    --pi-sand: #F6EFE6;
+    --pi-sand-2: #EDE3D5;
+    --pi-card: #FFFFFF;
+    --pi-ink: #211E1A;
+    --pi-ink-2: #6A6258;
+    --pi-line: #E4D9CA;
+    --pi-sage: #2F5D50;
+    --pi-sage-2: #E3EEE9;
+    --pi-terra: #D9622B;
+    --pi-terra-2: #FBE8DE;
+    --pi-radius: 18px;
+    --pi-shadow: 0 1px 2px rgba(40, 25, 10, .06), 0 6px 20px rgba(40, 25, 10, .07);
+}
+body.dark-mode {
+    --pi-sand: #161412;
+    --pi-sand-2: #1F1C19;
+    --pi-card: #221F1B;
+    --pi-ink: #F5EEE4;
+    --pi-ink-2: #A89E90;
+    --pi-line: #34302A;
+    --pi-sage: #6FB59F;
+    --pi-sage-2: #1F2E29;
+    --pi-terra: #F08A57;
+    --pi-terra-2: #3A2519;
+}
+
+/* Keep the desert photo, softened with a sand tint so cards read clearly */
+body { background-color: var(--pi-sand); }
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(246, 239, 230, .78);
+    z-index: 0;
+    pointer-events: none;
+}
+body.dark-mode::before { background: rgba(22, 20, 18, .82); }
+
+/* Cards and stat tiles */
+.card, .stat-card {
+    border-radius: var(--pi-radius);
+    box-shadow: var(--pi-shadow);
+    border: 1px solid var(--pi-line);
+}
+.stat-card .stat-value { letter-spacing: -.02em; font-weight: 800; }
+.stat-card .stat-label { text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; font-weight: 600; color: var(--pi-ink-2); }
+
+/* Primary buttons use the terracotta accent */
+.btn-primary {
+    background: var(--pi-terra);
+    border-color: var(--pi-terra);
+    color: #fff;
+    border-radius: 14px;
+    min-height: 44px;
+    font-weight: 700;
+}
+.btn-secondary { border-radius: 14px; min-height: 40px; }
+
+/* Bottom / top navigation */
+.tabs {
+    background: var(--pi-card);
+    border: 1px solid var(--pi-line);
+    gap: 4px;
+}
+.tabs > .tab {
+    background: transparent;
+    color: var(--pi-ink-2);
+    border: 0;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+}
+.tabs > .tab .tab-icon { display: block; line-height: 1; font-size: 0; }
+.tabs > .tab .tab-icon svg {
+    width: 22px; height: 22px;
+    stroke: currentColor; fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.tabs > .tab .tab-label { font-size: .68rem; line-height: 1; font-weight: 600; }
+.tabs > .tab.active {
+    background: var(--pi-terra-2) !important;
+    color: var(--pi-terra) !important;
+}
+.tabs > .tab.active .tab-icon svg { stroke-width: 2.4; }
+.tabs > .tab.active .tab-label, .tabs > .tab.active .tab-icon { color: var(--pi-terra) !important; background: transparent !important; }
+
+.tabs.tabs-mobile {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    border-radius: 0;
+    margin: 0;
+    padding: .35rem .3rem;
+    padding-bottom: calc(.35rem + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0 0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, .08);
+    overflow: hidden;
+}
+.tabs.tabs-mobile > .tab { flex: 1 1 0; min-width: 0; padding: .4rem .1rem; }
+
+@media (min-width: 641px) {
+    .tabs { display: flex; padding: .35rem; border-radius: var(--pi-radius); box-shadow: var(--pi-shadow); }
+    .tabs > .tab { flex: 1 1 0; flex-direction: row; gap: 8px; padding: .6rem 1rem; }
+    .tabs > .tab .tab-label { font-size: .9rem; }
+}
+
+/* Segmented sub-navigation */
+.seg {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin: 0 0 12px;
+    background: var(--pi-sand-2);
+    border-radius: 14px;
+}
+.seg-btn {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--pi-ink-2);
+    font-weight: 700;
+    font-size: .95rem;
+    padding: 10px 12px;
+    min-height: 44px;
+    border-radius: 11px;
+    cursor: pointer;
+}
+.seg-btn.active { background: var(--pi-card); color: var(--pi-ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+/* Floating Log button */
+.fab-log {
+    position: fixed;
+    right: 16px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    border: 0;
+    border-radius: 999px;
+    height: 56px;
+    padding: 0 20px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--pi-terra);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    box-shadow: 0 8px 22px rgba(217, 98, 43, .45);
+    cursor: pointer;
+}
+.fab-log svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round; }
+@media (min-width: 641px) { .fab-log { bottom: 24px; right: 24px; } }
+
+/* Home screen */
+.home-greeting { margin: 4px 2px 14px; }
+.home-hello { color: var(--pi-ink-2); font-size: .95rem; }
+.home-title { font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; color: var(--pi-ink); margin: 2px 0 0; }
+.home-log-btn { width: 100%; margin-top: 14px; min-height: 52px; font-size: 1.05rem; }
+.home-quick-links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.home-link {
+    text-align: left;
+    background: var(--pi-card);
+    border: 1px solid var(--pi-line);
+    border-radius: var(--pi-radius);
+    box-shadow: var(--pi-shadow);
+    padding: 14px;
+    cursor: pointer;
+    color: var(--pi-ink);
+}
+.home-link span { display: block; font-weight: 700; font-size: 1rem; }
+.home-link small { color: var(--pi-ink-2); font-size: .8rem; }
+
+/* Add-session form becomes a bottom sheet on phones */
+@media (max-width: 640px) {
+    .add-session-form {
+        position: fixed !important;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 60;
+        margin: 0 !important;
+        max-height: 88vh;
+        overflow-y: auto;
+        border-radius: 26px 26px 0 0 !important;
+        padding: 20px 18px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+        box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45), 0 -8px 30px rgba(0, 0, 0, .25);
+        -webkit-overflow-scrolling: touch;
+    }
+    .add-session-form input, .add-session-form select { min-height: 44px; font-size: 16px; }
+}

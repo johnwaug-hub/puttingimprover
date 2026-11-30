@@ -3,7 +3,7 @@
 <!--
   ============================================================================
   PUTTING IMPROVER — Lock Jaw Disc Golf
-  © 2024-2026 John Waugaman / Lock Jaw Disc Golf. All rights reserved.
+  © 2024-2027 John Waugaman / Lock Jaw Disc Golf. All rights reserved.
   PROPRIETARY AND CONFIDENTIAL — Unauthorized use is prohibited.
   Protected under DMCA and US Copyright Law (17 U.S.C. §§ 101-810).
   Contact: lockjawdiscgolf@gmail.com | Patent Pending
@@ -16,7 +16,7 @@
 
     <!-- Copyright & Rights -->
     <meta name="author" content="John Waugaman, Lock Jaw Disc Golf">
-    <meta name="copyright" content="© 2024-2026 Lock Jaw Disc Golf. All rights reserved.">
+    <meta name="copyright" content="© 2024-2027 Lock Jaw Disc Golf. All rights reserved.">
     <meta name="robots" content="noarchive, noimageindex">
 
     <!-- PWA Meta Tags -->
@@ -64,7 +64,7 @@
     <style>
 @media (max-width: 640px) {
   #app { display:flex; flex-direction:column; height:100dvh; height:100vh; overflow:hidden; }
-  body { background-color:#FF6B35; }
+  body { background-color:#F6EFE6; }
   .app-header { flex-shrink:0; padding:0 !important; padding-top:env(safe-area-inset-top, 0px) !important; margin-bottom:0.5rem !important; }
   body.capacitor-native .app-header { padding-top:max(env(safe-area-inset-top, 28px), 28px) !important; }
   .app-header .container { padding:4px 8px !important; }
@@ -78,14 +78,10 @@
   .main-content { flex:1; overflow-y:auto; overflow-x:hidden; min-height:0; -webkit-overflow-scrolling:touch; min-height:0 !important; }
   .stats-grid { margin-bottom:0.5rem !important; }
   .card { margin-bottom:0.5rem !important; }
-  .tabs { display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; flex-shrink:0; border-radius:0; margin:0; padding:0.3rem 0.2rem; padding-bottom:calc(0.3rem + env(safe-area-inset-bottom,0px)); border-top:2px solid rgba(255,107,53,0.2); box-shadow:0 -4px 16px rgba(0,0,0,0.18); overflow:hidden; }
-  .tabs > .tab { flex:1 1 0; min-width:0; min-height:0; height:auto; padding:0.4rem 0.1rem; font-size:0; line-height:1; white-space:nowrap; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:none; cursor:pointer; background:transparent; }
-  .tabs > .tab .tab-icon { font-size:20px; line-height:1; display:block; }
-  .tabs > .tab .tab-label { font-size:0.62rem; line-height:1; display:block; }
-  .tabs > .tab.active { background:linear-gradient(135deg,#FF6B35 0%,#D9534F 100%) !important; color:white !important; border-radius:8px; }
-  .tabs > .tab.active .tab-label, .tabs > .tab.active .tab-icon { color:white !important; background:transparent !important; }
+  /* Tab bar styling lives in css/redesign.css */
 }
     </style>
+    <link rel="stylesheet" href="css/redesign.css?v=10.6.0">
 </head>
 <body>
     <!-- Main application container -->
@@ -99,7 +95,7 @@
         const isCapacitorNative = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
 
         // App version tracking
-        const APP_VERSION = '10.5.56';
+        const APP_VERSION = '10.6.0';
         const STORED_VERSION = localStorage.getItem('app_version');
 
         // Check if version changed - show notification instead of forcing reload

@@ -14,6 +14,20 @@ import { userManager } from './user.js';
 import { storageManager } from './storage.js';
 import { getUserRank } from '../utils/calculations.js';
 
+/**
+ * Local calendar date a session belongs to. A plain 'YYYY-MM-DD' date string is
+ * parsed as a LOCAL day (new Date('2027-01-01') would be UTC midnight, which is
+ * still Dec 31 in the US), and it wins over the save-time timestamp so a session
+ * logged on Jan 2 for Jan 1 still counts as Jan 1.
+ */
+function sessionLocalDate(s) {
+    if (s && typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date)) {
+        const [y, m, d] = s.date.split('-').map(Number);
+        return new Date(y, m - 1, d, 12);
+    }
+    return new Date((s && (s.timestamp || s.date)) || 0);
+}
+
 class AchievementManager {
     constructor() {
         this.achievements = ACHIEVEMENTS_CONFIG;
@@ -836,9 +850,10 @@ class AchievementManager {
             const day = date.getDay();
             if (day === 0 || day === 6) {
                 // Get week number
-                const onejan = new Date(date.getFullYear(), 0, 1);
-                const week = Math.ceil((((date - onejan) / 86400000) + onejan.getDay() + 1) / 7);
-                const weekKey = `${date.getFullYear()}-W${week}`;
+                // Key each weekend by its Saturday's local date so a weekend that
+                // spans New Year's (Sat Dec 31 + Sun Jan 1) still counts as one weekend.
+                const sat = new Date(date.getFullYear(), date.getMonth(), date.getDate() - (day === 0 ? 1 : 0));
+                const weekKey = `${sat.getFullYear()}-${sat.getMonth() + 1}-${sat.getDate()}`;
                 weekendsByWeek[weekKey] = weekendsByWeek[weekKey] || new Set();
                 weekendsByWeek[weekKey].add(day);
             }
@@ -905,7 +920,7 @@ class AchievementManager {
         // Holiday Dedication - Practice on a major holiday
         const holidays = ['01-01', '07-04', '12-25']; // New Year, July 4, Christmas
         const holidaySession = sessions.find(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             const monthDay = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
             return holidays.includes(monthDay);
         });
@@ -916,7 +931,7 @@ class AchievementManager {
 
         // New Year Resolution - Practice on January 1st
         const newYearSession = sessions.find(s => {
-            const date = new Date(s.timestamp || s.date);
+            const date = sessionLocalDate(s);
             return date.getMonth() === 0 && date.getDate() === 1;
         });
         if (newYearSession && !currentAchievements.includes('new_year_resolution')) {
@@ -1731,14 +1746,14 @@ class AchievementManager {
             newlyUnlocked.push('level_10');
         }
 
-        // Level 25 - Reach Season Level 25
-        if (seasonLevel >= 25 && !currentAchievements.includes('level_25')) {
+        // Level 5 (id level_25 kept for existing awards) - Reach Season Level 5
+        if (seasonLevel >= 5 && !currentAchievements.includes('level_25')) {
             await userManager.addAchievement('level_25');
             newlyUnlocked.push('level_25');
         }
 
-        // Max Level - Reach Season Level 50
-        if (seasonLevel >= 50 && !currentAchievements.includes('max_level')) {
+        // Max Level - Reach Season Level 15 (the season cap)
+        if (seasonLevel >= 15 && !currentAchievements.includes('max_level')) {
             await userManager.addAchievement('max_level');
             newlyUnlocked.push('max_level');
         }
@@ -2104,9 +2119,9 @@ class AchievementManager {
 
         // ==================== SEASON ====================
         const seasonLevel = user.seasonXp ? Math.floor(user.seasonXp / 500) + 1 : 1;
-        await checkAndRevoke('level_10', seasonLevel >= 10);
-        await checkAndRevoke('level_25', seasonLevel >= 25);
-        await checkAndRevoke('max_level', seasonLevel >= 50);
+        // Season level badges are NOT revoked: season XP resets every quarter, so a
+        // season-level check would strip earned badges on each season rollover
+        // (e.g. Jan 1). Once earned, they stay earned.
 
         // ==================== H2H / CHALLENGES ====================
         await checkAndRevoke('rivalry', (user.h2hChallengesCompleted || 0) >= 10);
@@ -2169,9 +2184,10 @@ class AchievementManager {
         allActivityTimes.forEach(date => {
             const day = date.getDay();
             if (day === 0 || day === 6) {
-                const onejan = new Date(date.getFullYear(), 0, 1);
-                const week = Math.ceil((((date - onejan) / 86400000) + onejan.getDay() + 1) / 7);
-                const weekKey = `${date.getFullYear()}-W${week}`;
+                // Key each weekend by its Saturday's local date so a weekend that
+                // spans New Year's (Sat Dec 31 + Sun Jan 1) still counts as one weekend.
+                const sat = new Date(date.getFullYear(), date.getMonth(), date.getDate() - (day === 0 ? 1 : 0));
+                const weekKey = `${sat.getFullYear()}-${sat.getMonth() + 1}-${sat.getDate()}`;
                 weekendsByWeek[weekKey] = weekendsByWeek[weekKey] || new Set();
                 weekendsByWeek[weekKey].add(day);
             }

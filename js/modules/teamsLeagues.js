@@ -411,7 +411,7 @@ class TeamsLeaguesManager {
                 totalXp: progress.xp,
                 level: progress.level,
                 leveledUp,
-                xpToNextLevel: (progress.level * SEASON_CONFIG.xpPerLevel) - progress.xp
+                xpToNextLevel: progress.level >= SEASON_CONFIG.maxLevel ? 0 : Math.max(0, (progress.level * SEASON_CONFIG.xpPerLevel) - progress.xp)
             };
         } catch (error) {
             console.error('Error adding season XP:', error);

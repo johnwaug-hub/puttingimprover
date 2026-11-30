@@ -876,10 +876,13 @@ class ChallengeManager {
         const user = userManager.getCurrentUser();
         if (!user) return null;
 
-        const sessions = userManager.sessions || [];
+        // Progress counts THIS week's valid sessions only. It previously used every
+        // session ever logged, so an old 98% session showed this week's 95% goal as done.
+        const weekStart = this.getWeekStartMonday();
+        const sessions = (userManager.sessions || []).filter(s =>
+            !s.pending && !s.excludeFromStats && new Date(s.timestamp || s.date) >= weekStart
+        );
         const stats = userManager.getStatistics();
-        const weekAgo = new Date();
-        weekAgo.setDate(weekAgo.getDate() - 7);
 
         let progress = 0;
         let target = this.currentChallenge.target;
@@ -915,7 +918,7 @@ class ChallengeManager {
         return {
             current: progress,
             target,
-            percentage: Math.round((progress / target) * 100),
+            percentage: target > 0 ? Math.min(100, Math.round((progress / target) * 100)) : 0,
             completed: this.isCompletedByUser()
         };
     }
@@ -971,22 +974,19 @@ class ChallengeManager {
             case 'volume':
                 stillCompleted = totalMakes >= target;
                 break;
-            case 'accuracy':
-                const accuracy = totalAttempts > 0 ? (totalMakes / totalAttempts) * 100 : 0;
-                stillCompleted = accuracy >= target && totalAttempts >= (challenge.minAttempts || 50);
-                break;
             case 'sessions':
                 stillCompleted = totalActivities >= target;
                 break;
             case 'points':
                 stillCompleted = totalPoints >= target;
                 break;
-            case 'distance':
-                const longDistanceMakes = thisWeekSessions.filter(s => s.distance >= target).reduce((sum, s) => sum + s.makes, 0);
-                stillCompleted = longDistanceMakes >= 5;
-                break;
             default:
-                stillCompleted = totalMakes >= target;
+                // Accuracy, distance and every other challenge type are awarded on
+                // per-activity rules that this aggregate recheck cannot reproduce
+                // (e.g. a 9/10 session earns "90%+" but weekly attempts may be <50).
+                // Re-evaluating them here wrongly revoked rewards after an unrelated
+                // delete, so keep the reward unless the type is one we can verify.
+                stillCompleted = true;
         }
 
         if (!stillCompleted) {

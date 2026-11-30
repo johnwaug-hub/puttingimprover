@@ -139,14 +139,38 @@ const XP_MAP = {
     friendChallengeWins: 50,
     achievements: 30,
 };
-const getSeasonBounds = (seasonId) => {
+/**
+ * UTC instant at which local time in `tz` is the 1st of `monthIndex` at 00:00.
+ * Seasons roll over at local midnight in the app (the client builds them from
+ * local dates), so server-side windows must use the same instant. Using UTC
+ * midnight shifted the boundary by the timezone offset (7 hours for
+ * America/Phoenix), pushing the last evening of each quarter into the next one.
+ * monthIndex may be 12 to mean January of the following year.
+ */
+const zonedMonthStartUtc = (year, monthIndex, tz) => {
+    const guess = Date.UTC(year, monthIndex, 1, 0, 0, 0);
+    const fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+    });
+    const offsetAt = (ms) => {
+        const parts = fmt.formatToParts(new Date(ms));
+        const g = (t) => { var _a; return parseInt(((_a = parts.find((x) => x.type === t)) === null || _a === void 0 ? void 0 : _a.value) || "0", 10); };
+        const asUtc = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour") % 24, g("minute"), g("second"));
+        return asUtc - ms;
+    };
+    let ms = guess - offsetAt(guess);
+    ms = guess - offsetAt(ms); // second pass settles DST-observing zones
+    return new Date(ms);
+};
+const getSeasonBounds = (seasonId, tz = DEFAULT_TIMEZONE) => {
     const [yearStr, quarterStr] = seasonId.split("-Q");
     const year = parseInt(yearStr, 10);
     const quarter = parseInt(quarterStr, 10);
     const startMonth = (quarter - 1) * 3;
     return {
-        start: new Date(Date.UTC(year, startMonth, 1, 0, 0, 0, 0)),
-        end: new Date(Date.UTC(year, startMonth + 3, 1, 0, 0, 0, 0)),
+        start: zonedMonthStartUtc(year, startMonth, tz),
+        end: zonedMonthStartUtc(year, startMonth + 3, tz),
     };
 };
 const isInSeason = (timestamp, bounds) => {
@@ -163,7 +187,7 @@ const isInSeason = (timestamp, bounds) => {
  * drift apart.
  */
 const computeSeasonXp = async (userId, user, seasonId) => {
-    const bounds = getSeasonBounds(seasonId);
+    const bounds = getSeasonBounds(seasonId, getUserTimezone(user));
     const userRef = db.collection("users").doc(userId);
     const isValid = (data) => !data.excludeFromStats && !data.pending;
     const [sessionsSnap, routinesSnap, gamesSnap, seasonDoc] = await Promise.all([
@@ -4062,7 +4086,7 @@ async function handleAdminXpFix(params) {
     const seasonId = `${year}-Q${quarter}`;
     // Season-scoped: counts only activity inside the current season window.
     const b = await computeSeasonXp(user.id, user, seasonId);
-    const bounds = getSeasonBounds(seasonId);
+    const bounds = getSeasonBounds(seasonId, tz);
     const currentXp = b.storedXp;
     const currentLevel = b.storedLevel;
     const calculatedXp = b.calculatedXp;

@@ -616,7 +616,8 @@ class UserManager {
                 return;
             }
 
-            if (game.totalAttempts && game.totalMakes) {
+            // totalMakes can legitimately be 0 (a 0/20 game still counts as 20 misses)
+            if (game.totalAttempts > 0 && game.totalMakes != null) {
                 totalPutts += game.totalAttempts;
                 totalMakes += game.totalMakes;
 

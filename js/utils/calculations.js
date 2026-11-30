@@ -13,6 +13,15 @@ import { CONSTANTS } from '../config/constants.js';
  * @returns {Object} Calculation results with points and percentage
  */
 export function calculateSessionPoints(makes, attempts, distance) {
+    // Guard against empty/zero/NaN input (e.g. a blank drill field) so we never
+    // return NaN or Infinity points, which would poison a user's totalPoints.
+    makes = Number(makes);
+    attempts = Number(attempts);
+    distance = Number(distance);
+    if (!(attempts > 0) || !isFinite(makes) || !isFinite(distance)) {
+        return { points: 0, percentage: 0, distanceMultiplier: 0, accuracyMultiplier: 0 };
+    }
+    makes = Math.max(0, Math.min(makes, attempts));
     const percentage = ((makes / attempts) * 100).toFixed(1);
     const distanceMultiplier = distance / CONSTANTS.POINTS.DISTANCE_DIVISOR;
     const accuracyMultiplier = parseFloat(percentage) / CONSTANTS.POINTS.ACCURACY_DIVISOR;
@@ -152,7 +161,7 @@ export function calculateAllActivitiesStreaks(sessions = [], games = [], routine
         const activityDate = new Date(uniqueDates[i]);
         activityDate.setHours(0, 0, 0, 0);
 
-        const daysDiff = Math.floor((today - activityDate) / (1000 * 60 * 60 * 24));
+        const daysDiff = Math.round((today - activityDate) / (1000 * 60 * 60 * 24));
 
         console.log(`🔥 Activity ${i}: date=${uniqueDates[i]}, daysDiff=${daysDiff}`);
 
@@ -169,7 +178,7 @@ export function calculateAllActivitiesStreaks(sessions = [], games = [], routine
             // Check if this activity is exactly one day before the previous one
             const prevActivityDate = new Date(uniqueDates[i - 1]);
             prevActivityDate.setHours(0, 0, 0, 0);
-            const gapDays = Math.floor((prevActivityDate - activityDate) / (1000 * 60 * 60 * 24));
+            const gapDays = Math.round((prevActivityDate - activityDate) / (1000 * 60 * 60 * 24));
 
             console.log(`🔥 Gap from ${uniqueDates[i-1]} to ${uniqueDates[i]}: ${gapDays} days`);
 
@@ -191,7 +200,7 @@ export function calculateAllActivitiesStreaks(sessions = [], games = [], routine
         prevDate.setHours(0, 0, 0, 0);
         currDate.setHours(0, 0, 0, 0);
 
-        const daysDiff = Math.floor((prevDate - currDate) / (1000 * 60 * 60 * 24));
+        const daysDiff = Math.round((prevDate - currDate) / (1000 * 60 * 60 * 24));
 
         if (daysDiff === 1) {
             tempStreak++;
@@ -231,7 +240,7 @@ export function calculateStreaks(sessions) {
         const sessionDate = new Date(uniqueDates[i]);
         sessionDate.setHours(0, 0, 0, 0);
 
-        const daysDiff = Math.floor((today - sessionDate) / (1000 * 60 * 60 * 24));
+        const daysDiff = Math.round((today - sessionDate) / (1000 * 60 * 60 * 24));
 
         if (daysDiff === i) {
             currentStreak++;
@@ -244,7 +253,7 @@ export function calculateStreaks(sessions) {
     for (let i = 1; i < uniqueDates.length; i++) {
         const prevDate = new Date(uniqueDates[i - 1]);
         const currDate = new Date(uniqueDates[i]);
-        const daysDiff = Math.floor((prevDate - currDate) / (1000 * 60 * 60 * 24));
+        const daysDiff = Math.round((prevDate - currDate) / (1000 * 60 * 60 * 24));
 
         if (daysDiff === 1) {
             tempStreak++;

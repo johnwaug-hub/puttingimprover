@@ -2,13 +2,13 @@
  * Main Application Controller
  * Coordinates all modules and manages application state
  * 
- * © 2024-2026 Lock Jaw Disc Golf / John Waugaman. All rights reserved.
+ * © 2024-2027 Lock Jaw Disc Golf / John Waugaman. All rights reserved.
  * PROPRIETARY AND CONFIDENTIAL — Unauthorized copying, modification,
  * distribution, or use is strictly prohibited. Protected under DMCA
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.5.56 (HOTFIX: stale guest state stuck host on draw)
+ * Version: 10.6.0 (Redesign: 5-tab nav, Home, quick log; year-end rollover fixes)
  * Last Updated: July 2026
  */
 
@@ -128,7 +128,7 @@ class App {
             error: null,
             showEmailAuth: false, // Toggle email/password form
             isSignUp: false, // Toggle between sign in and sign up
-            currentView: 'practice', // practice, leaderboard, friends, achievements, games
+            currentView: 'home', // home, practice, routines, leaderboard, friends, achievements, games
             leaderboardCategory: 'points', // points, sessions, routines, games
             leaderboardGenderFilter: 'both', // male, female, both
             leaderboardFriendsOnly: false,
@@ -868,7 +868,57 @@ class App {
     /**
      * Load data in background without blocking UI
      */
+    /**
+     * Refresh date-bound data (daily/weekly challenge, season) when the local
+     * calendar day changes while the app is open, e.g. over midnight on Dec 31
+     * or at a quarter/season boundary. Without this, the app keeps showing the
+     * previous day's challenge and the previous season until a manual reload.
+     */
+    startDayRolloverWatcher() {
+        if (this._dayWatcherStarted) return;
+        this._dayWatcherStarted = true;
+        const dayKey = () => {
+            const d = new Date();
+            return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        };
+        this._lastDayKey = dayKey();
+        const check = async () => {
+            try {
+                if (!userManager.getCurrentUser()) return;
+                const now = dayKey();
+                if (now === this._lastDayKey) return;
+                // Don't yank the UI out from under someone who is mid-score;
+                // try again on the next tick instead.
+                const busy = document.querySelector('.modal-overlay, .gs-overlay, .simple-scorer-overlay, .bulk-wizard-overlay');
+                this._lastDayKey = now;
+                await Promise.allSettled([
+                    challengeManager.loadWeeklyChallenge(),
+                    this.loadDailyChallenge(),
+                    this.loadPhase5Data()
+                ]);
+                if (busy) {
+                    this._pendingDayRender = true;
+                } else {
+                    this.render();
+                }
+            } catch (error) {
+                console.error('Day rollover refresh failed:', error);
+            }
+        };
+        const flushPending = () => {
+            if (this._pendingDayRender && !document.querySelector('.modal-overlay, .gs-overlay, .simple-scorer-overlay, .bulk-wizard-overlay')) {
+                this._pendingDayRender = false;
+                this.render();
+            }
+        };
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) check();
+        });
+        setInterval(() => { check(); flushPending(); }, 60000);
+    }
+
     async loadDataInBackground() {
+        this.startDayRolloverWatcher();
         try {
             // Load in parallel with timeouts
             await Promise.allSettled([
@@ -1042,6 +1092,9 @@ class App {
             // Load season info and progress
             this.state.currentSeason = teamsLeaguesManager.getCurrentSeason();
             this.state.seasonProgress = await teamsLeaguesManager.getSeasonProgress(user.id);
+            // Season level achievements read user.seasonXp; keep it in sync with the
+            // current season's XP (it resets each quarter).
+            user.seasonXp = this.state.seasonProgress?.xp || 0;
 
             // Load user's team
             this.state.userTeam = await teamsLeaguesManager.getUserTeam(user.id);
@@ -3133,6 +3186,19 @@ class App {
      * Change current view
      * @param {string} view - View name
      */
+    /**
+     * Segmented control used to switch between related views that share a
+     * bottom tab (Practice: Sessions/Routines, Play: Games/Challenges).
+     */
+    renderSegmented(active, items) {
+        return `
+            <div class="seg" role="tablist">
+                ${items.map(([view, label]) => `
+                    <button class="seg-btn ${view === active ? 'active' : ''}" data-seg-view="${view}" role="tab" aria-selected="${view === active}">${label}</button>
+                `).join('')}
+            </div>`;
+    }
+
     async changeView(view) {
         this.state.currentView = view;
 
@@ -3574,34 +3640,11 @@ class App {
             const main = document.querySelector('.main-content');
             if (main) main.style.cssText = 'flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;-webkit-overflow-scrolling:touch';
 
-            // Style the tab bar
-            tabs.style.cssText = [
-                'display:flex', 'flex-direction:row', 'flex-wrap:nowrap',
-                'align-items:center', 'flex-shrink:0', 'border-radius:0', 'margin:0',
-                'padding:0.3rem 0.2rem',
-                'padding-bottom:calc(0.3rem + env(safe-area-inset-bottom, 0px))',
-                'border-top:2px solid rgba(255,107,53,0.2)',
-                'box-shadow:0 -4px 16px rgba(0,0,0,0.18)', 'overflow:hidden'
-            ].join(';');
-
-            tabs.querySelectorAll('.tab').forEach(btn => {
-                btn.style.cssText = [
-                    'flex:1 1 0', 'min-width:0', 'min-height:0', 'height:auto',
-                    'padding:0.4rem 0.1rem', 'font-size:0', 'line-height:1',
-                    'white-space:nowrap', 'overflow:hidden', 'display:flex',
-                    'flex-direction:column', 'align-items:center', 'justify-content:center',
-                    'gap:2px', 'border:none', 'cursor:pointer', 'background:transparent'
-                ].join(';');
-                if (btn.classList.contains('active')) {
-                    btn.style.background = 'linear-gradient(135deg,#FF6B35 0%,#D9534F 100%)';
-                    btn.style.color = 'white';
-                    btn.style.borderRadius = '8px';
-                }
-                const icon = btn.querySelector('.tab-icon');
-                const label = btn.querySelector('.tab-label');
-                if (icon) icon.style.cssText = 'font-size:20px;line-height:1;display:block';
-                if (label) label.style.cssText = 'font-size:0.62rem;line-height:1;display:block' + (btn.classList.contains('active') ? ';color:white' : '');
-            });
+            // Tab bar look is handled by css/redesign.css (.tabs-mobile); clear any
+            // legacy inline styles so the stylesheet wins.
+            tabs.style.cssText = 'flex-shrink:0';
+            tabs.classList.add('tabs-mobile');
+            tabs.querySelectorAll('.tab, .tab-icon, .tab-label').forEach(el => { el.style.cssText = ''; });
 
         } else {
             // Desktop: move tabs back inside main at the top if they got displaced
@@ -3611,6 +3654,7 @@ class App {
             }
             // Clear any mobile inline styles
             tabs.style.cssText = '';
+            tabs.classList.remove('tabs-mobile');
             tabs.querySelectorAll('.tab').forEach(btn => {
                 btn.style.cssText = '';
                 const icon = btn.querySelector('.tab-icon');
@@ -3879,28 +3923,35 @@ class App {
             <main class="container main-content">
                 <!-- Navigation Tabs — desktop: shown here at top; mobile JS moves them below main -->
                 <div class="tabs" id="main-tabs">
-                    <button class="tab ${this.state.currentView === 'practice' ? 'active' : ''}" data-view="practice">
-                        <span class="tab-icon">📊</span><span class="tab-label">Practice${this.getPendingCount() > 0 ? ` <span class="pending-badge">${this.getPendingCount()}</span>` : ''}</span>
+                    <button class="tab ${this.state.currentView === 'home' ? 'active' : ''}" data-view="home">
+                        <span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span><span class="tab-label">Home</span>
                     </button>
-                    <button class="tab ${this.state.currentView === 'routines' ? 'active' : ''}" data-view="routines">
-                        <span class="tab-icon">📋</span><span class="tab-label">Routines</span>
+                    <button class="tab ${['practice', 'routines'].includes(this.state.currentView) ? 'active' : ''}" data-view="practice">
+                        <span class="tab-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span><span class="tab-label">Practice${this.getPendingCount() > 0 ? ` <span class="pending-badge">${this.getPendingCount()}</span>` : ''}</span>
                     </button>
-                    <button class="tab ${this.state.currentView === 'games' ? 'active' : ''}" data-view="games">
-                        <span class="tab-icon">🎮</span><span class="tab-label">Games</span>
-                    </button>
-                    <button class="tab ${this.state.currentView === 'achievements' ? 'active' : ''}" data-view="achievements">
-                        <span class="tab-icon">🏅</span><span class="tab-label">Challenges</span>
+                    <button class="tab ${['games', 'achievements'].includes(this.state.currentView) ? 'active' : ''}" data-view="games">
+                        <span class="tab-icon"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10v5M5.5 12.5h5M16 11h.01M18 14h.01"/></svg></span><span class="tab-label">Play</span>
                     </button>
                     <button class="tab ${this.state.currentView === 'leaderboard' ? 'active' : ''}" data-view="leaderboard">
-                        <span class="tab-icon">🏆</span><span class="tab-label">Boards</span>
+                        <span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M6 4h12v4a6 6 0 0 1-12 0zM9 20h6M12 14v6"/></svg></span><span class="tab-label">Compete</span>
                     </button>
                     <button class="tab ${this.state.currentView === 'stats' ? 'active' : ''}" data-view="stats">
-                        <span class="tab-icon">📈</span><span class="tab-label">Stats</span>
+                        <span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span class="tab-label">Progress</span>
                     </button>
                 </div>
 
-                <!-- Practice View -->
-                <div class="view ${this.state.currentView === 'practice' ? 'active' : ''}" id="practice-view">
+                ${['home', 'practice', 'games'].includes(this.state.currentView) && !this.state.showAddSession ? `
+                <button class="fab-log" id="fabLogBtn" aria-label="Log putts">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Log</span>
+                </button>` : ''}
+
+                <!-- Home View -->
+                <div class="view ${this.state.currentView === 'home' ? 'active' : ''}" id="home-view">
+                    <div class="home-greeting">
+                        <div class="home-hello">Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}, ${((userManager.getCurrentUser() || {}).displayName || (userManager.getCurrentUser() || {}).name || 'Putter').split(' ')[0]}</div>
+                        <h2 class="home-title">Ready to putt?</h2>
+                    </div>
+
                     <!-- Statistics Cards -->
                     <div class="stats-grid">
                         <div class="stat-card">
@@ -3934,6 +3985,19 @@ class App {
                     <div class="insights-row">
                         ${this.renderSmartInsight()}
                     </div>
+
+                    <button class="btn btn-primary home-log-btn" id="homeLogBtn">➕ Log putts</button>
+                    <div class="home-quick-links">
+                        <button class="home-link" data-view="routines"><span>Routines</span><small>Guided drills</small></button>
+                        <button class="home-link" data-view="games"><span>Games</span><small>Play and compete</small></button>
+                        <button class="home-link" data-view="achievements"><span>Challenges</span><small>Daily and weekly</small></button>
+                        <button class="home-link" data-view="stats"><span>Progress</span><small>Stats and charts</small></button>
+                    </div>
+                </div>
+
+                <!-- Practice View -->
+                <div class="view ${this.state.currentView === 'practice' ? 'active' : ''}" id="practice-view">
+                    ${this.renderSegmented('practice', [['practice', 'Sessions'], ['routines', 'Routines']])}
 
                     <!-- Session Form (for editing sessions and routine drills) -->
                     ${this.state.showAddSession ? this.renderAddSessionForm() : ''}
@@ -3971,6 +4035,7 @@ class App {
 
                 <!-- Routines View -->
                 <div class="view ${this.state.currentView === 'routines' ? 'active' : ''}" id="routines-view">
+                    ${this.renderSegmented('routines', [['practice', 'Sessions'], ['routines', 'Routines']])}
                     ${this.renderRoutines()}
                 </div>
 
@@ -4066,6 +4131,7 @@ class App {
 
                 <!-- Achievements View -->
                 <div class="view ${this.state.currentView === 'achievements' ? 'active' : ''}" id="achievements-view">
+                    ${this.renderSegmented('achievements', [['games', 'Games'], ['achievements', 'Challenges']])}
                     ${this.renderActiveFriendChallenges()}
                     ${this.renderActiveH2HChallengesCard()}
                     ${this.renderDailyChallenge()}
@@ -4086,6 +4152,7 @@ class App {
 
                 <!-- Games View -->
                 <div class="view ${this.state.currentView === 'games' ? 'active' : ''}" id="games-view">
+                    ${this.renderSegmented('games', [['games', 'Games'], ['achievements', 'Challenges']])}
                     ${this.renderGames()}
                 </div>
 
@@ -11336,7 +11403,10 @@ class App {
             if (!user) return;
             const result = await teamsLeaguesManager.addSeasonXp(user.id, xpType);
             if (result?.leveledUp) this.showCustomAlert(`🎉 Level Up! You're now level ${result.level}!`, 'success');
-            if (result) this.state.seasonProgress = await teamsLeaguesManager.getSeasonProgress(user.id);
+            if (result) {
+                this.state.seasonProgress = await teamsLeaguesManager.getSeasonProgress(user.id);
+                user.seasonXp = this.state.seasonProgress?.xp || 0;
+            }
         } catch (error) {
             console.error('Award season XP error:', error);
         }
@@ -15219,6 +15289,28 @@ class App {
                 await this.changeView(e.currentTarget.dataset.view);
             });
         });
+
+        // Segmented sub-navigation (Sessions/Routines, Games/Challenges)
+        document.querySelectorAll('.seg-btn').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                await this.changeView(e.currentTarget.dataset.segView);
+            });
+        });
+
+        // Home quick links
+        document.querySelectorAll('.home-link').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                await this.changeView(e.currentTarget.dataset.view);
+            });
+        });
+
+        // Floating Log button and Home "Log putts": jump to Practice with the add-session form open
+        const openLogSheet = async () => {
+            if (this.state.currentView !== 'practice') await this.changeView('practice');
+            if (!this.state.showAddSession) this.toggleAddSession();
+        };
+        document.getElementById('fabLogBtn')?.addEventListener('click', openLogSheet);
+        document.getElementById('homeLogBtn')?.addEventListener('click', openLogSheet);
 
         // Leaderboard category tabs
         const leaderboardTabs = document.querySelectorAll('.leaderboard-tab');
