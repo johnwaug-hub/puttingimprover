@@ -1,3 +1,7 @@
+## v10.6.2
+- **Restyle pass for the remaining screens:** sessions, games, routines, leaderboard rows and activity cards share the new card look (radius, border, soft shadow, hover lift); the current user's leaderboard row is highlighted; Games/Routines sub-tabs and leaderboard type tabs are pill-style; form fields get larger touch targets and a clear focus ring. Styling only, no behavior changes.
+- Confirmed rank badges (Podium, Top 5/10/20, Number One) are permanent; they are only revoked if a player hides themselves from the leaderboard.
+
 ## v10.6.1
 - **Putter rating now updates when a session is edited or deleted.** It was only ever updated when a session was added, so a deleted or corrected session kept inflating or deflating the rating. It is now rebuilt from the remaining valid sessions after every edit or delete.
 - **Re-earning a revoked achievement now awards Season XP again.** Removing the XP left the "already awarded" marker in place, so the same achievement earned a second time paid 0 XP. Removal now clears the marker.

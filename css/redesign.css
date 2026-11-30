@@ -201,3 +201,81 @@ body.dark-mode::before { background: rgba(22, 20, 18, .82); }
     }
     .add-session-form input, .add-session-form select { min-height: 44px; font-size: 16px; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Shared list/card styling for sessions, games, routines, leaderboard */
+/* (colors, radius, borders and shadows only; layout is left alone)    */
+/* ------------------------------------------------------------------ */
+.session-item,
+.leaderboard-item,
+.elo-leaderboard-item,
+.game-card,
+.routine-card,
+.activity-card-enhanced {
+    background: var(--pi-card);
+    border: 1px solid var(--pi-line);
+    border-radius: var(--pi-radius);
+    box-shadow: var(--pi-shadow);
+    color: var(--pi-ink);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+.game-card:hover,
+.routine-card:hover,
+.session-item:hover,
+.leaderboard-item:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(40, 25, 10, .08), 0 10px 26px rgba(40, 25, 10, .10);
+}
+.leaderboard-item.current-user,
+.elo-leaderboard-item.current-user {
+    background: var(--pi-terra-2);
+    border-color: var(--pi-terra);
+}
+
+/* Section headings */
+.card h2, .card h3 { color: var(--pi-ink); letter-spacing: -.01em; }
+.stats-section-title { color: var(--pi-ink); font-weight: 800; letter-spacing: -.01em; }
+.subtitle-small { color: var(--pi-ink-2); }
+
+/* Pill-style sub tabs (Games: built-in/custom, Routines: custom/suggested) and leaderboard types */
+.sub-tab,
+.leaderboard-type-tab {
+    border: 1.5px solid var(--pi-line);
+    background: var(--pi-card);
+    color: var(--pi-ink);
+    border-radius: 999px;
+    font-weight: 600;
+    min-height: 40px;
+    cursor: pointer;
+}
+.sub-tab.active,
+.leaderboard-type-tab.active {
+    background: var(--pi-sage);
+    border-color: var(--pi-sage);
+    color: #fff;
+}
+
+/* Difficulty / small badges */
+.game-badge { border-radius: 999px; font-weight: 700; }
+.stat-pill { border-radius: 999px; }
+
+/* Form fields: larger touch targets, consistent look */
+input[type="text"], input[type="number"], input[type="date"], input[type="time"],
+input[type="email"], input[type="password"], input[type="search"], select, textarea {
+    border-radius: 12px;
+    border: 1.5px solid var(--pi-line);
+    min-height: 44px;
+}
+input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--pi-terra);
+    outline-offset: 1px;
+    border-color: var(--pi-terra);
+}
+
+/* Danger/success keep their meaning but match the new radius */
+.btn-danger, .btn-success, .btn-small { border-radius: 12px; }
+
+/* Respect reduced-motion preferences (hover lift only; other animations are left alone) */
+@media (prefers-reduced-motion: reduce) {
+    .game-card, .routine-card, .session-item, .leaderboard-item { transition: none; transform: none !important; }
+}

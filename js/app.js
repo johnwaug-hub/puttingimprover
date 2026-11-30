@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.6.1 (Putter rating rebuild on edit/delete; XP re-earn fix)
+ * Version: 10.6.2 (Restyle shared lists, tabs, forms)
  * Last Updated: July 2026
  */
 
