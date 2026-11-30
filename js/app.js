@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.6.4 (Tournament: no self-blocking live-session prompt, distance slider works)
+ * Version: 10.6.5 (Fix host setup screen flipping to guest waiting screen)
  * Last Updated: July 2026
  */
 
@@ -7534,7 +7534,12 @@ class App {
         const t = this.state.tournamentState;
         const currentUserId = userManager.getCurrentUser()?.id;
         const isLiveSession = !!this.state.liveSessionId;
-        const isHost = !isLiveSession || currentUserId === this.state.tournamentLiveHostId;
+        // Guest-ness is tracked explicitly (isLiveTournamentGuest is set only when this device
+        // opened SOMEONE ELSE'S live tournament). Comparing against tournamentLiveHostId was wrong
+        // before the bracket is drawn: the wizard's Start Scoring opens a live session first, while
+        // tournamentLiveHostId is still empty, so the host's own setup screen turned into the guest
+        // "Waiting for the host to draw the bracket" screen on the next tap.
+        const isHost = !(isLiveSession && this.state.isLiveTournamentGuest === true);
         const liveBadge = isLiveSession ? `
             <div class="tm-live-badge">🔴 LIVE — synced with every participant</div>
         ` : '';

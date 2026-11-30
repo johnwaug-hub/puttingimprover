@@ -1,3 +1,6 @@
+## v10.6.5
+- **Fixed the "Waiting for the host to draw the bracket" screen appearing on the HOST's own setup screen.** Reproduced on the live app: after the wizard's Start Scoring, changing the match format, distance or grand-final rule re-rendered the setup as the guest waiting screen. The host check compared against a host id that isn't recorded until the bracket is drawn; it now uses the explicit guest flag that is only set when a device opens someone else's live tournament.
+
 ## v10.6.4
 - **Tournament no longer blocks itself:** starting a tournament from the multiplayer wizard first opens a plain live session for the group, and drawing the bracket then found it and asked "End Your Other Live Game?" about the host's own session. The draw now recognizes that session (same group, no bracket yet) and replaces it silently. The one-live-game prompt still appears for any genuinely different live session.
 - **Tournament distance slider now works:** the setup screen showed an empty box under "Putting distance", so distance was always 20 ft. It now uses the same slider as the other screens.
