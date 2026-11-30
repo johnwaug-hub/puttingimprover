@@ -1,3 +1,10 @@
+## v10.7.2
+- **Friends: accepting a request never added the person to anyone's friends list.** Accepting created the friendship records, but the list only read an older separate collection, so newly accepted friends never showed up on either side (and a re-sent invite seemed to vanish). The list now reads both.
+- **Re-adding someone after a failed removal failed.** The friendship records already existed and could not be written again, so Accept errored after already marking the request accepted. Re-writing the same friendship is now allowed, and if creating the friendship still fails the request goes back to pending so it can be retried.
+- **Unfriending didn't really remove anyone.** It only deleted your own list entry, leaving the friendship records (which give the other person friend-level write access to your stats), the accepted request, and your entry on their side. It now removes all of them, so you can send a fresh request afterwards.
+- **Remove friend uses the app's own confirmation dialog** instead of the browser's `confirm()` popup, which embedded browsers block (this is why "Remove" did nothing in the built-in browser) and which is unreliable in the Android wrapper. The friends-panel Remove button also fired two handlers at once; there is now one.
+- Firestore rules: a friend can remove themselves from the other person's friends list, and re-writing an existing friendship is allowed for its members. 50 rule checks in `tests/rules`.
+
 ## v10.7.1
 - **Push reminders switched on:** the Web Push (VAPID) public key is configured, so the Reminders switch now appears in Profile > Settings on supported browsers.
 

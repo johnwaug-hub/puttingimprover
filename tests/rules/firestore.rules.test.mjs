@@ -32,6 +32,8 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(d, 'activity_feed/post1'), { userId: B, text: 'hi', reactions: {}, comments: [] });
   await setDoc(doc(d, 'live_sessions/live1'), { hostId: A, playerIds: [A, B], status: 'active' });
   await setDoc(doc(d, 'users/userB/notifications/n1'), { text: 'x' });
+  await setDoc(doc(d, 'users/userB/friends/userA'), { status: 'accepted' });
+  await setDoc(doc(d, 'users/userA/friends/userB'), { status: 'accepted' });
 });
 
 console.log('Friendship forgery');
@@ -50,7 +52,8 @@ await check('recipient can read request', assertSucceeds(getDoc(doc(db(B), 'frie
 await check('B accepts', assertSucceeds(updateDoc(doc(db(B), 'friend_requests/userA_userB'), { status: 'accepted', acceptedAt: 'now' })));
 await check('B creates friendship doc 1', assertSucceeds(setDoc(doc(db(B), 'friendships/userB_userA'), { id: 'userB_userA', user1: B, user2: A })));
 await check('B creates friendship doc 2', assertSucceeds(setDoc(doc(db(B), 'friendships/userA_userB'), { id: 'userA_userB', user1: A, user2: B })));
-await check('friendship cannot be edited', assertFails(updateDoc(doc(db(A), 'friendships/userA_userB'), { user2: C })));
+await check('friendship members cannot be changed', assertFails(updateDoc(doc(db(A), 'friendships/userA_userB'), { user2: C })));
+await check('accepting again (re-writing the same friendship) works', assertSucceeds(setDoc(doc(db(B), 'friendships/userB_userA'), { id: 'userB_userA', user1: B, user2: A, createdAt: 'again' })));
 await check('stranger cannot create friendship using others accepted request', assertFails(setDoc(doc(db(C), 'friendships/userC_userA'), { id: 'x', user1: C, user2: A })));
 
 console.log('Friend access after accepting');
@@ -91,6 +94,16 @@ await check('cannot log as someone else', assertFails(addDoc(collection(db(C), '
 await check('cannot read error logs', assertFails(getDoc(doc(db(C), 'error_logs/any'))));
 await check('owner can store device token', assertSucceeds(setDoc(doc(db(C), 'users/userC/devices/tok1'), { token: 'tok1' })));
 await check('others cannot read device token', assertFails(getDoc(doc(db(A), 'users/userC/devices/tok1'))));
+
+console.log('Unfriending');
+await check('stranger cannot edit anyone elses friends list', assertFails(deleteDoc(doc(db(C), 'users/userB/friends/userA'))));
+await check('A removes B from own list', assertSucceeds(deleteDoc(doc(db(A), 'users/userA/friends/userB'))));
+await check('A removes self from the other side list', assertSucceeds(deleteDoc(doc(db(A), 'users/userB/friends/userA'))));
+await check('stranger cannot delete a friendship', assertFails(deleteDoc(doc(db(C), 'friendships/userA_userB'))));
+await check('member deletes both friendship docs', assertSucceeds(Promise.all([deleteDoc(doc(db(A), 'friendships/userA_userB')), deleteDoc(doc(db(A), 'friendships/userB_userA'))])));
+await check('member deletes the friend request', assertSucceeds(deleteDoc(doc(db(A), 'friend_requests/userA_userB'))));
+await check('friend access is gone after unfriending', assertFails(setDoc(doc(db(A), 'users/userB/sessions/s9'), { makes: 5 })));
+await check('can send a fresh request after unfriending', assertSucceeds(setDoc(doc(db(A), 'friend_requests/userA_userB'), { id: 'userA_userB', fromUserId: A, toUserId: B, status: 'pending' })));
 
 console.log('Unauthenticated');
 const anon = env.unauthenticatedContext().firestore();

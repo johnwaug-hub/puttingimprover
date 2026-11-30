@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.7.1 (Push reminders VAPID key configured)
+ * Version: 10.7.2 (Friends: unfriend and re-add fixes)
  * Last Updated: July 2026
  */
 
@@ -8755,8 +8755,17 @@ class App {
      */
     async removeFriend(friendId) {
         try {
+            if (!friendId) return;
             const friend = this.state.friends.find(f => f.id === friendId);
-            if (!confirm(`Remove ${friend?.displayName} from your friends?`)) return;
+            // In-app dialog: window.confirm() is blocked in embedded browsers and unreliable in the Android wrapper
+            const confirmed = await showConfirmModal({
+                title: 'Remove friend',
+                message: `Remove ${friend?.displayName || 'this friend'} from your friends? They will no longer be able to log activity for you.`,
+                type: 'danger',
+                confirmText: 'Remove',
+                cancelText: 'Cancel'
+            });
+            if (!confirmed) return;
 
             const user = userManager.getCurrentUser();
             await storageManager.removeFriend(user.id, friendId);
@@ -12353,9 +12362,9 @@ class App {
         });
 
         // Remove friend
-        document.querySelectorAll('.remove-friend-btn').forEach(btn => {
+        document.querySelectorAll('.remove-friend-btn[data-id]').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const friendId = e.target.dataset.id || e.target.closest('button').dataset.id;
+                const friendId = e.currentTarget.dataset.id;
                 this.removeFriend(friendId);
             });
         });
@@ -13930,10 +13939,10 @@ class App {
             }
             
             // Remove friend buttons
-            const removeFriendBtns = document.querySelectorAll('.remove-friend-btn');
+            const removeFriendBtns = document.querySelectorAll('.remove-friend-btn[data-friend-id]');
             removeFriendBtns.forEach(btn => {
                 btn.addEventListener('click', (e) => {
-                    const friendId = e.target.dataset.friendId;
+                    const friendId = e.currentTarget.dataset.friendId;
                     this.handleRemoveFriend(friendId);
                 });
             });
@@ -19665,24 +19674,8 @@ class App {
      * Handle remove friend
      */
     async handleRemoveFriend(friendId) {
-        if (!confirm('Remove this friend?')) return;
-
-        try {
-            // Remove from state
-            this.state.friends = this.state.friends.filter(f => f.id !== friendId);
-
-            // Remove from Firestore
-            const currentUser = userManager.getCurrentUser();
-            await storageManager.removeFriend(currentUser.id, friendId);
-
-            // Re-render to update friends list in modal
-            // Note: Don't need to reopen modal - it's already open and will be re-rendered
-            this.render();
-
-        } catch (error) {
-            console.error('Error removing friend:', error);
-            this.showCustomAlert('Failed to remove friend. Please try again.', 'error');
-        }
+        // One implementation for every Remove button (friends panel and profile modal)
+        return this.removeFriend(friendId);
     }
 }
 

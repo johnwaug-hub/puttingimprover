@@ -1049,12 +1049,23 @@ class StorageManager {
         try {
             if (!this.db) this.init();
 
-            await this.db
-                .collection('users')
-                .doc(userId)
-                .collection('friends')
-                .doc(friendId)
-                .delete();
+            // Removing a friend must undo EVERYTHING that makes two people friends, otherwise the
+            // other person keeps their friend-level write access to your stats (it comes from the
+            // friendships docs) and the friend still shows up on their side.
+            await this.db.collection('users').doc(userId).collection('friends').doc(friendId).delete();
+
+            const cleanup = [
+                this.db.collection('users').doc(friendId).collection('friends').doc(userId).delete(),
+                this.db.collection('friendships').doc(`${userId}_${friendId}`).delete(),
+                this.db.collection('friendships').doc(`${friendId}_${userId}`).delete(),
+                this.db.collection('friend_requests').doc(`${userId}_${friendId}`).delete(),
+                this.db.collection('friend_requests').doc(`${friendId}_${userId}`).delete()
+            ];
+            // Each of these may legitimately not exist; none should stop the others
+            const results = await Promise.allSettled(cleanup);
+            results.forEach((r, i) => {
+                if (r.status === 'rejected') console.warn('Unfriend cleanup step', i, 'skipped:', r.reason?.code || r.reason);
+            });
 
             console.log(`✅ Friend removed: ${friendId}`);
         } catch (error) {
@@ -1072,30 +1083,15 @@ class StorageManager {
         try {
             if (!this.db) this.init();
 
-            // Get friend IDs from user's friends subcollection
-            const friendsSnapshot = await this.db
-                .collection('users')
-                .doc(userId)
-                .collection('friends')
-                .where('status', '==', 'accepted')
-                .get();
+            // Accepting a request creates `friendships` docs (not a friends-subcollection doc), and older
+            // friends live in the subcollection - so the list must read BOTH or new friends never appear.
+            const friendIds = (await this.getAcceptedFriendIds(userId)).filter(id => id && id !== userId);
+            if (friendIds.length === 0) return [];
 
-            if (friendsSnapshot.empty) {
-                return [];
-            }
-
-            // Get full user data for each friend
-            const friendIds = friendsSnapshot.docs.map(doc => doc.id);
-            const friends = [];
-
-            for (const friendId of friendIds) {
-                const friendData = await this.getUser(friendId);
-                if (friendData) {
-                    friends.push({ id: friendId, ...friendData });
-                }
-            }
-
-            return friends;
+            const loaded = await Promise.all(friendIds.map(id => this.getUser(id).catch(() => null)));
+            return loaded
+                .map((data, i) => (data ? { id: friendIds[i], ...data } : null))
+                .filter(Boolean);
         } catch (error) {
             console.error('Error getting friends:', error);
             return [];
@@ -1190,20 +1186,29 @@ class StorageManager {
             const friendshipId2 = `${fromUserId}_${userId}`;
 
             // Create both friendship documents so rules work in either direction
-            await Promise.all([
-                this.db.collection('friendships').doc(friendshipId1).set({
-                    id: friendshipId1,
-                    user1: userId,
-                    user2: fromUserId,
-                    createdAt: new Date().toISOString()
-                }),
-                this.db.collection('friendships').doc(friendshipId2).set({
-                    id: friendshipId2,
-                    user1: fromUserId,
-                    user2: userId,
-                    createdAt: new Date().toISOString()
-                })
-            ]);
+            try {
+                await Promise.all([
+                    this.db.collection('friendships').doc(friendshipId1).set({
+                        id: friendshipId1,
+                        user1: userId,
+                        user2: fromUserId,
+                        createdAt: new Date().toISOString()
+                    }),
+                    this.db.collection('friendships').doc(friendshipId2).set({
+                        id: friendshipId2,
+                        user1: fromUserId,
+                        user2: userId,
+                        createdAt: new Date().toISOString()
+                    })
+                ]);
+            } catch (friendshipError) {
+                // Don't leave the request marked 'accepted' with no friendship behind it - put it back
+                // to pending so it can be accepted again.
+                await this.db.collection('friend_requests').doc(requestId)
+                    .update({ status: 'pending', acceptedAt: firebase.firestore.FieldValue.delete() })
+                    .catch(() => undefined);
+                throw friendshipError;
+            }
 
             console.log(`✅ Friend request accepted: ${fromUserId} (both friendship docs created)`);
         } catch (error) {

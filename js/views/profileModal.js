@@ -717,10 +717,10 @@ export const profileModalMethods = {
                 }
 
                 // Remove friend buttons
-                const removeFriendBtns = document.querySelectorAll('.remove-friend-btn');
+                const removeFriendBtns = document.querySelectorAll('.remove-friend-btn[data-friend-id]');
                 removeFriendBtns.forEach(btn => {
                     btn.addEventListener('click', (e) => {
-                        const friendId = e.target.dataset.friendId;
+                        const friendId = e.currentTarget.dataset.friendId;
                         this.handleRemoveFriend(friendId);
                     });
                 });
