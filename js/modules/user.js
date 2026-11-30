@@ -594,6 +594,9 @@ class UserManager {
         let totalPutts = 0;
         let totalMakes = 0;
         let totalWeightedDistance = 0;
+        // Putts that have a known distance. avgDistance divides by this, not by every
+        // putt, so games/routines with no distance no longer drag the average down.
+        let distanceKnownPutts = 0;
         let bestAccuracy = 0;
         let allPercentages = [];
 
@@ -619,6 +622,7 @@ class UserManager {
             totalPutts += session.attempts || 0;
             totalMakes += session.makes || 0;
             totalWeightedDistance += (session.distance || 0) * (session.attempts || 0);
+            if (session.distance) distanceKnownPutts += session.attempts || 0;
 
             if (session.percentage) {
                 allPercentages.push(session.percentage);
@@ -647,6 +651,7 @@ class UserManager {
 
                 if (game.distance) {
                     totalWeightedDistance += game.distance * game.totalAttempts;
+                    distanceKnownPutts += game.totalAttempts;
                 }
 
                 if (game.percentage) {
@@ -660,6 +665,16 @@ class UserManager {
             // Skip routines that are excluded from stats (logged for others)
             if (routine.excludeFromStats) {
                 return;
+            }
+
+            // Distance weighting from the individual drills (works whether or not totalStats exists)
+            if (Array.isArray(routine.drillScores)) {
+                routine.drillScores.forEach(d => {
+                    if (d && d.distance && d.attempts > 0) {
+                        totalWeightedDistance += d.distance * d.attempts;
+                        distanceKnownPutts += d.attempts;
+                    }
+                });
             }
 
             if (routine.totalStats) {
@@ -701,7 +716,7 @@ class UserManager {
             const accVal = (totalMakes / totalPutts) * 100;
             loadedAccuracy = (!isNaN(accVal) && isFinite(accVal)) ? parseFloat(accVal.toFixed(1)) : 0;
 
-            const distVal = totalWeightedDistance / totalPutts;
+            const distVal = distanceKnownPutts > 0 ? totalWeightedDistance / distanceKnownPutts : 0;
             avgDistance = (!isNaN(distVal) && isFinite(distVal)) ? parseFloat(distVal.toFixed(1)) : 0;
         }
 

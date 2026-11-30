@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.6.2 (Restyle shared lists, tabs, forms)
+ * Version: 10.6.3 (Fixes from live testing; quick scorer for Log buttons; math fixes)
  * Last Updated: July 2026
  */
 
@@ -3940,7 +3940,7 @@ class App {
                     </button>
                 </div>
 
-                ${['home', 'practice', 'games'].includes(this.state.currentView) && !this.state.showAddSession ? `
+                ${this.state.currentView === 'practice' && !this.state.showAddSession ? `
                 <button class="fab-log" id="fabLogBtn" aria-label="Log putts">
                     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Log</span>
                 </button>` : ''}
@@ -15304,11 +15304,9 @@ class App {
             });
         });
 
-        // Floating Log button and Home "Log putts": jump to Practice with the add-session form open
-        const openLogSheet = async () => {
-            if (this.state.currentView !== 'practice') await this.changeView('practice');
-            if (!this.state.showAddSession) this.toggleAddSession();
-        };
+        // Floating Log button and Home "Log putts": open the same full-screen quick scorer
+        // (big Make/Miss buttons) that the Practice tab's Add Session button opens.
+        const openLogSheet = () => this.openSimpleScorer();
         document.getElementById('fabLogBtn')?.addEventListener('click', openLogSheet);
         document.getElementById('homeLogBtn')?.addEventListener('click', openLogSheet);
 

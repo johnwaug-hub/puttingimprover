@@ -279,3 +279,43 @@ input:focus, select:focus, textarea:focus {
 @media (prefers-reduced-motion: reduce) {
     .game-card, .routine-card, .session-item, .leaderboard-item { transition: none; transform: none !important; }
 }
+
+/* ------------------------------------------------------------------ */
+/* v10.6.3 fixes found by testing the live app                         */
+/* ------------------------------------------------------------------ */
+/* The sand tint (body::before) was painting over the static bottom nav and washing it out */
+.tabs { position: relative; z-index: 5; }
+.app-header { position: relative; z-index: 6; }
+
+/* Stat tiles: replace the old orange gradient with the new card look */
+.stats-grid .stat-card {
+    background: var(--pi-card) !important;
+    background-image: none !important;
+    color: var(--pi-ink) !important;
+}
+.stats-grid .stat-card .stat-value { color: var(--pi-ink) !important; }
+.stats-grid .stat-card .stat-label { color: var(--pi-ink-2) !important; }
+
+/* Footer: replace the purple gradient with a quiet sand block */
+.app-footer {
+    background: var(--pi-sand-2) !important;
+    background-image: none !important;
+    color: var(--pi-ink-2) !important;
+    border-top: 1px solid var(--pi-line);
+}
+.app-footer p, .app-footer span, .app-footer div { color: var(--pi-ink-2) !important; }
+.app-footer a { color: var(--pi-sage) !important; font-weight: 600; }
+
+/* Group / bulk-log buttons have a dark gradient background set inline but no text color */
+#groupScorerBtn, #bulkLogGamesBtn, #bulkLogRoutinesBtn { color: #fff !important; }
+
+/* Leaderboard type tabs: compact 2x2 grid instead of four full-width stacked buttons */
+.leaderboard-type-tabs {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 !important;
+    background: transparent !important;
+}
+.leaderboard-type-tab { width: auto !important; margin: 0 !important; padding: 10px 8px !important; font-size: .9rem !important; white-space: nowrap; }
+@media (min-width: 641px) { .leaderboard-type-tabs { grid-template-columns: repeat(4, 1fr); } }

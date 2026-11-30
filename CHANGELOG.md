@@ -1,3 +1,8 @@
+## v10.6.3
+- **Fixes from testing the live app on a phone-size screen:** the bottom nav was washed out by the background tint (now crisp); stat tiles and the footer now match the new look instead of the old orange/purple gradients; the "Group" / "Group Games" / bulk-log buttons had dark text on a dark blue background and are now readable; the leaderboard type tabs (Points, ELO, Season, Rating) are a compact 2x2 grid instead of four stacked full-width buttons.
+- **Log buttons now open the quick scorer** (big Make/Miss buttons), the same one the Practice tab's Add Session button opens, instead of the old edit form. The floating Log button only appears on the Practice tab since Home has its own Log putts button.
+- **Math:** average distance now divides by putts that have a known distance (games/routines without a distance no longer drag it down) and includes routine drills; game points no longer turn NaN when a score field is missing; trend analytics now count routine makes/attempts (they were read from the wrong field and counted as 0).
+
 ## v10.6.2
 - **Restyle pass for the remaining screens:** sessions, games, routines, leaderboard rows and activity cards share the new card look (radius, border, soft shadow, hover lift); the current user's leaderboard row is highlighted; Games/Routines sub-tabs and leaderboard type tabs are pill-style; form fields get larger touch targets and a clear focus ring. Styling only, no behavior changes.
 - Confirmed rank badges (Podium, Top 5/10/20, Number One) are permanent; they are only revoked if a player hides themselves from the leaderboard.

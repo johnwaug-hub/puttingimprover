@@ -289,6 +289,7 @@ export function calculateRoutinePoints(drills) {
 export function calculateGamePoints(game, scoreData) {
     // Base points for game completion
     // Single player gets 50 points, multiplayer gets 50 × number of players
+    scoreData = scoreData || {};
     const playerCount = scoreData.playerCount || 1;
     let basePoints = 50 * playerCount;
 
@@ -393,6 +394,9 @@ export function calculateGamePoints(game, scoreData) {
             }
             break;
     }
+
+    // Missing score fields (undefined) make the arithmetic above NaN; fall back to base points
+    if (!Number.isFinite(bonusPoints)) bonusPoints = 0;
 
     const totalPoints = basePoints + bonusPoints;
     console.log('✅ Total points calculated:', {

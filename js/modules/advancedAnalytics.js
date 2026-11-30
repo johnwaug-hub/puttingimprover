@@ -292,8 +292,9 @@ class AdvancedAnalyticsManager {
                     totalAttempts += a.totalAttempts || 0;
                     totalPoints += a.points || 0;
                 } else if (a.type === 'routine') {
-                    totalMakes += a.totalMakes || 0;
-                    totalAttempts += a.totalAttempts || 0;
+                    // Routine completions keep their makes/attempts under totalStats
+                    totalMakes += a.totalStats?.totalMakes ?? a.totalMakes ?? 0;
+                    totalAttempts += a.totalStats?.totalAttempts ?? a.totalAttempts ?? 0;
                     totalPoints += a.points || 0;
                 }
             });
