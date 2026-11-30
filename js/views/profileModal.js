@@ -14,6 +14,7 @@ import { analyticsManager } from '../modules/analytics.js';
 import { authManager } from '../modules/auth.js';
 import { backgroundManager } from '../modules/backgrounds.js';
 import { showInputModal } from '../modules/dialogs.js';
+import { hasUnseenReleaseNotes } from '../modules/whatsNew.js';
 import { pushManager } from '../modules/push.js';
 import { putterRatingManager } from '../modules/putterRating.js';
 import { storageManager } from '../modules/storage.js';
@@ -369,6 +370,8 @@ export const profileModalMethods = {
                     <div class="profile-modal-footer">
                         <div class="profile-footer-left">
                             <button type="button" class="btn-sign-out" id="profileSignOutBtn">Sign out</button>
+                            <button type="button" class="profile-version-btn${hasUnseenReleaseNotes(window.APP_VERSION) ? ' has-news' : ''}" id="profileVersionBtn"
+                                    aria-label="Version ${window.APP_VERSION || ''}. See what's new" title="See what's new">v${window.APP_VERSION || ''}</button>
                         </div>
                         <div class="profile-footer-right">
                             <button type="button" class="btn-modal-export" id="exportDataBtn">📊 Export</button>

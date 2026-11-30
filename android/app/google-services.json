@@ -1,0 +1,63 @@
+{
+  "project_info": {
+    "project_number": "775646376758",
+    "project_id": "putting-improver-waugs",
+    "storage_bucket": "putting-improver-waugs.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:775646376758:android:24db243a123619b39fb997",
+        "android_client_info": {
+          "package_name": "com.lockjawdiscgolf.puttingimprover"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "775646376758-b2m9qamlileie5qbckvovgblts7qsv0j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lockjawdiscgolf.puttingimprover",
+            "certificate_hash": "92828aa8d0b9dad7c718e41f0044334e287cc925"
+          }
+        },
+        {
+          "client_id": "775646376758-cb9dh99e7pmirbfiofu8l36ut2mg66ve.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lockjawdiscgolf.puttingimprover",
+            "certificate_hash": "881e5c8656e6a65b5d3436d26a01478de8d54207"
+          }
+        },
+        {
+          "client_id": "775646376758-ilcs1mmieabhi4lhpgt3g98ijk5ml017.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lockjawdiscgolf.puttingimprover",
+            "certificate_hash": "96d95c958f556373feae2fb5c1a87539b66cf971"
+          }
+        },
+        {
+          "client_id": "775646376758-m91shah619jcm5cn1qfqdvscs5eo2ppu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAgw7j-HFXKdYXAh9cPt8lyyXI3IP02a9E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "775646376758-m91shah619jcm5cn1qfqdvscs5eo2ppu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

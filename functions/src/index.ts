@@ -5434,6 +5434,8 @@ async function sendPush(deviceRef: FirebaseFirestore.DocumentReference, token: s
       notification: { title, body },
       data: { url: "/", tag },
       webpush: { fcmOptions: { link: "https://puttingimprover.com/" } },
+      // Android app: high priority, and the "reminders" channel the app creates (falls back to the default channel if missing).
+      android: { priority: "high", notification: { channelId: "reminders", tag } },
     });
     return true;
   } catch (err: any) {

@@ -82,7 +82,7 @@
   /* Tab bar styling lives in css/redesign.css */
 }
     </style>
-    <link rel="stylesheet" href="css/redesign.css?v=10.9.0">
+    <link rel="stylesheet" href="css/redesign.css?v=10.10.0">
 </head>
 <body>
     <!-- Main application container -->
@@ -96,7 +96,7 @@
         const isCapacitorNative = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
 
         // App version tracking
-        const APP_VERSION = '10.9.0';
+        const APP_VERSION = '10.10.0';
         window.APP_VERSION = APP_VERSION;
         const STORED_VERSION = localStorage.getItem('app_version');
 
@@ -307,43 +307,6 @@
             if (installBtnLogin) {
                 installBtnLogin.style.display = 'none';
             }
-        });
-
-        // Add version display to page
-        window.addEventListener('DOMContentLoaded', () => {
-            const versionDisplay = document.createElement('button');
-            versionDisplay.type = 'button';
-            versionDisplay.id = 'app-version';
-            versionDisplay.textContent = `v${APP_VERSION}`;
-            versionDisplay.title = "See what's new";
-            versionDisplay.setAttribute('aria-label', `Version ${APP_VERSION}. See what's new`);
-            versionDisplay.addEventListener('click', () => {
-                if (typeof window.showWhatsNew === 'function') window.showWhatsNew(APP_VERSION);
-            });
-
-            // Check if mobile
-            const isMobile = window.innerWidth <= 640;
-
-            versionDisplay.style.cssText = `
-                position: fixed;
-                bottom: ${isMobile ? '72px' : '8px'};
-                right: ${isMobile ? '10px' : '8px'};
-                font-size: ${isMobile ? '12px' : '11px'};
-                color: rgba(255, 255, 255, 0.7);
-                background: rgba(0, 0, 0, 0.4);
-                padding: ${isMobile ? '4px 8px' : '2px 6px'};
-                border-radius: 4px;
-                z-index: 9999;
-                pointer-events: auto;
-                cursor: pointer;
-                border: 0;
-                font-family: monospace;
-                font-weight: 600;
-                backdrop-filter: blur(4px);
-            `;
-            document.body.appendChild(versionDisplay);
-            // The app module may already be running; let it mark unread release notes.
-            if (typeof window.__piUpdateBadgeDot === 'function') window.__piUpdateBadgeDot();
         });
     </script>
 

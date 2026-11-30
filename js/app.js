@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.9.0 (What's New viewer, in-app input dialogs)
+ * Version: 10.10.0 (Android app push reminders)
  * Last Updated: July 2026
  */
 
@@ -870,7 +870,9 @@ class App {
                     .catch(err => {
                         console.error('Background data load error:', err);
                     })
-                    .then(() => this.syncPendingOfflineOnStart());
+                    .then(() => this.syncPendingOfflineOnStart())
+                    .then(() => pushManager.syncNative())
+                    .catch(() => { /* reminders refresh is best effort */ });
 
             } else {
                 // User is signed out
@@ -13820,6 +13822,9 @@ class App {
             if (saveProfileBtn) {
                 saveProfileBtn.addEventListener('click', () => this.handleProfileSave());
             }
+
+            // Version button opens What's New
+            document.getElementById('profileVersionBtn')?.addEventListener('click', () => window.showWhatsNew?.());
 
             // ── Reminders (web push) ──────────────────────────────────────────
             const pushToggle = document.getElementById('profilePushToggle');

@@ -378,14 +378,18 @@ main:focus { outline: none; }
 }
 
 /* ---- v10.9.0: What's New viewer, input and choice dialogs ---- */
-#app-version { transition: transform .15s ease; }
-#app-version:hover { transform: translateY(-1px); }
-#app-version.has-news::after {
-    content: "";
-    position: absolute; top: -3px; right: -3px;
-    width: 9px; height: 9px; border-radius: 50%;
-    background: var(--pi-terra); border: 2px solid #fff;
+.profile-version-btn {
+    position: relative; margin-left: 10px; min-height: 44px; padding: 0 8px;
+    background: none; border: 0; cursor: pointer;
+    font: 600 12px/1 monospace; color: var(--pi-ink-2); text-decoration: underline dotted;
 }
+.profile-version-btn:hover { color: var(--pi-terra-text); }
+.profile-version-btn.has-news::after {
+    content: ""; position: absolute; top: 10px; right: -2px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--pi-terra); border: 2px solid var(--pi-card);
+}
+.profile-footer-left { display: flex; align-items: center; }
 .pi-dialog { max-width: 420px; width: calc(100% - 32px); outline: none; }
 .pi-dialog-field { margin-top: 12px; text-align: left; }
 .pi-dialog-label { display: block; font-size: 13px; font-weight: 600; color: var(--pi-ink-2); margin-bottom: 6px; }
@@ -419,3 +423,4 @@ body.dark-mode .pi-dialog-error { color: #FF8A80; }
 .pi-whatsnew-tag { margin-left: 6px; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--pi-sage-2); color: var(--pi-sage); }
 .pi-whatsnew-release ul { margin: 0; padding-left: 20px; color: var(--pi-ink); font-size: 14px; line-height: 1.45; }
 .pi-whatsnew-release li { margin: 3px 0; }
+.profile-modal-footer { flex-wrap: wrap; }

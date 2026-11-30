@@ -1,5 +1,5 @@
 /**
- * "What's New" viewer, opened from the version badge (bottom-right).
+ * "What's New" viewer, opened from the version button in the player profile (footer).
  *
  * RELEASES is player-facing release notes, newest first. Add an entry here each release
  * (CHANGELOG.md keeps the technical detail). The badge shows a dot until the current
@@ -9,10 +9,17 @@ import { escapeHtml } from './dialogs.js';
 
 export const RELEASES = [
     {
+        version: '10.10.0',
+        title: 'Reminders in the Android app',
+        items: [
+            'The Android app can now send the 7 pm streak reminder and the 9 am daily challenge reminder. Turn them on under Profile > Location (needs the updated app from Google Play).'
+        ]
+    },
+    {
         version: '10.9.0',
         title: 'What\'s New and friendlier pop-ups',
         items: [
-            'Tap the version number to see what changed in each update (you\'re looking at it).',
+            'Open your profile and tap the version number (next to Sign out) to see what changed in each update.',
             'Rating a routine, picking a gender at sign-up and setting a profile picture URL now use the app\'s own pop-ups instead of the browser\'s plain boxes, which some phones and in-app browsers blocked.',
             'Reminders are tested end to end: turn them on under Profile > Location.'
         ]
@@ -80,9 +87,9 @@ export function hasUnseenReleaseNotes(currentVersion) {
     return safeGet() !== String(currentVersion);
 }
 
-/** Small dot on the version badge while there is something unread. */
+/** Small dot on the profile's version button while there is something unread. */
 export function updateBadgeDot(currentVersion) {
-    const badge = document.getElementById('app-version');
+    const badge = document.getElementById('profileVersionBtn');
     if (!badge) return;
     badge.classList.toggle('has-news', hasUnseenReleaseNotes(currentVersion));
 }
