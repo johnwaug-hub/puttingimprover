@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.6.3 (Fixes from live testing; quick scorer for Log buttons; math fixes)
+ * Version: 10.6.4 (Tournament: no self-blocking live-session prompt, distance slider works)
  * Last Updated: July 2026
  */
 
@@ -7579,7 +7579,7 @@ class App {
 
                         <div class="form-group">
                             <label>Putting distance</label>
-                            <div id="tournamentSlider"></div>
+                            ${this.renderDistanceSlider(this.state.tournamentDistance || 20, 'tournamentSlider')}
                             <input type="hidden" id="tournamentDistance" value="${this.state.tournamentDistance || 20}">
                         </div>
 
@@ -21163,7 +21163,7 @@ class App {
             });
         });
 
-        if (document.getElementById('tournamentSlider')) {
+        if (document.getElementById('tournamentSliderTrack')) {
             this.initDistanceSlider('tournamentSlider', (dist) => {
                 this.state.tournamentDistance = dist;
                 const hidden = document.getElementById('tournamentDistance');
@@ -24720,7 +24720,23 @@ class App {
             // local state, since a stale/abandoned session from a previous
             // tab or crash wouldn't show up in this.state.liveSessionId.
             const existing = await RealTimeManager.getActiveHostedSession(user.id);
-            if (existing) {
+
+            // The wizard's "Start Scoring" step already opens a plain live session for
+            // this exact group before the bracket is drawn. That is part of THIS
+            // tournament, not "another live game", so replace it silently instead of
+            // asking the host to end their own session.
+            const existingIds = Object.keys(existing?.players || {});
+            const drawIds = new Set(players.map(p => p.id));
+            const isOwnWizardSession = !!existing
+                && !existing.tournamentState
+                && existing.activityId !== 'putting_tournament'
+                && existingIds.length === drawIds.size
+                && existingIds.every(id => drawIds.has(id));
+            if (isOwnWizardSession) {
+                await RealTimeManager.endLiveSession(existing.id);
+            }
+
+            if (existing && !isOwnWizardSession) {
                 const confirmed = await showConfirmModal({
                     title: 'End Your Other Live Game?',
                     message: `You're already hosting a live "${existing.activityName || 'game'}". You can only host one live game at a time — end that one and start this tournament instead?`,

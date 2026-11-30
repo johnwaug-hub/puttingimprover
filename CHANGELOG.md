@@ -1,3 +1,8 @@
+## v10.6.4
+- **Tournament no longer blocks itself:** starting a tournament from the multiplayer wizard first opens a plain live session for the group, and drawing the bracket then found it and asked "End Your Other Live Game?" about the host's own session. The draw now recognizes that session (same group, no bracket yet) and replaces it silently. The one-live-game prompt still appears for any genuinely different live session.
+- **Tournament distance slider now works:** the setup screen showed an empty box under "Putting distance", so distance was always 20 ft. It now uses the same slider as the other screens.
+- Verified on the live site with a test bracket (host scoring for both players, live sync, typed final score entry); no results were submitted and the session was closed.
+
 ## v10.6.3
 - **Fixes from testing the live app on a phone-size screen:** the bottom nav was washed out by the background tint (now crisp); stat tiles and the footer now match the new look instead of the old orange/purple gradients; the "Group" / "Group Games" / bulk-log buttons had dark text on a dark blue background and are now readable; the leaderboard type tabs (Points, ELO, Season, Rating) are a compact 2x2 grid instead of four stacked full-width buttons.
 - **Log buttons now open the quick scorer** (big Make/Miss buttons), the same one the Practice tab's Add Session button opens, instead of the old edit form. The floating Log button only appears on the Practice tab since Home has its own Log putts button.
