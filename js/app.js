@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.10.1 (Profile sheet layout on phones)
+ * Version: 10.10.2 (Profile layout on desktop)
  * Last Updated: July 2026
  */
 

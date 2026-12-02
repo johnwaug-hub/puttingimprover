@@ -9,6 +9,13 @@ import { escapeHtml } from './dialogs.js';
 
 export const RELEASES = [
     {
+        version: '10.10.2',
+        title: 'Profile fixes on desktop',
+        items: [
+            'On a computer, your player profile now fills its window edge to edge, and Sign out, Save and the version button stay visible at the bottom while the middle scrolls.'
+        ]
+    },
+    {
         version: '10.10.1',
         title: 'Profile fixes on phones',
         items: [
