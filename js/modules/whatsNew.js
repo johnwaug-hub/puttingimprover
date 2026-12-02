@@ -9,6 +9,14 @@ import { escapeHtml } from './dialogs.js';
 
 export const RELEASES = [
     {
+        version: '10.10.1',
+        title: 'Profile fixes on phones',
+        items: [
+            'Your player profile no longer hides your photo and name behind the orange header, and it now fills the width of the screen.',
+            'The Android app is updated for Android 16.'
+        ]
+    },
+    {
         version: '10.10.0',
         title: 'Reminders in the Android app',
         items: [

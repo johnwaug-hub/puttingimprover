@@ -424,3 +424,32 @@ body.dark-mode .pi-dialog-error { color: #FF8A80; }
 .pi-whatsnew-release ul { margin: 0; padding-left: 20px; color: var(--pi-ink); font-size: 14px; line-height: 1.45; }
 .pi-whatsnew-release li { margin: 3px 0; }
 .profile-modal-footer { flex-wrap: wrap; }
+
+/* ---- v10.10.1: profile sheet on phones ----
+   The generic .modal padding (1.5rem) inset the orange header from the sheet edges, and the
+   scrolling modal body clipped the avatar/name that overlap the header (negative margin).
+   The sheet is now a flex column: header and footer stay put, only the body scrolls, and the
+   avatar row sits below the header instead of overlapping it. */
+@media (max-width: 768px) {
+    #profileModal .profile-modal {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 92vh !important;
+        display: flex !important;
+        flex-direction: column;
+        overflow: hidden !important;
+    }
+    #profileModal .profile-modal-header { border-radius: 18px 18px 0 0; }
+    #profileModal .profile-header-content { padding-bottom: 18px; }
+    #profileModal .profile-modal .modal-body,
+    #profileModal .profile-modal > .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none !important;
+        overflow-y: auto !important;
+    }
+    #profileModal .profile-hero { margin-top: 0 !important; padding-top: 14px; }
+    #profileModal .profile-modal-footer { flex-shrink: 0; }
+}
