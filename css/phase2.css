@@ -1176,6 +1176,22 @@
     font-weight: 500;
 }
 
+/* Brief error/warning toast with its reason underneath */
+.toast.brief.has-message {
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.toast.brief.has-message .toast-message {
+    flex-basis: 100%;
+    font-size: 0.85rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: #374151;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
 /* Notification unread dot */
 .unread-dot {
     width: 8px;

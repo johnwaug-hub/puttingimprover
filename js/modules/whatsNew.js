@@ -9,6 +9,13 @@ import { escapeHtml } from './dialogs.js';
 
 export const RELEASES = [
     {
+        version: '10.10.3',
+        title: 'Clearer error messages',
+        items: [
+            'When something goes wrong, such as signing in or creating an account, the message now says what happened instead of just "Error".'
+        ]
+    },
+    {
         version: '10.10.2',
         title: 'Profile fixes on desktop',
         items: [

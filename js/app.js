@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.10.2 (Profile layout on desktop)
+ * Version: 10.10.3 (Error toasts show the reason)
  * Last Updated: July 2026
  */
 
@@ -745,14 +745,17 @@ class App {
         // Update badge counts in UI without full re-render
         this.updateNotificationBadges();
 
-        // Still show brief toast for immediate feedback (shorter duration)
-        this.showBriefToast(displayIcon, title, type);
+        // Still show brief toast for immediate feedback (shorter duration).
+        // Errors and warnings also show their message: when signed out there is no
+        // notification panel, so the title alone would hide the reason.
+        const showMessage = (type === 'error' || type === 'warning') ? message : '';
+        this.showBriefToast(displayIcon, title, type, showMessage, duration);
     }
 
     /**
      * Show a brief toast notification (visual feedback only)
      */
-    showBriefToast(icon, title, type = 'info') {
+    showBriefToast(icon, title, type = 'info', message = '', duration = 2000) {
         // Create container if it doesn't exist
         let container = document.getElementById('toastContainer');
         if (!container) {
@@ -764,11 +767,18 @@ class App {
 
         // Create toast
         const toast = document.createElement('div');
-        toast.className = `toast ${type} brief`;
+        toast.className = `toast ${type} brief${message ? ' has-message' : ''}`;
         toast.innerHTML = `
             <span class="toast-icon">${icon}</span>
             <span class="toast-title">${title}</span>
         `;
+        if (message) {
+            const msg = document.createElement('span');
+            msg.className = 'toast-message';
+            msg.textContent = String(message);
+            toast.appendChild(msg);
+            toast.setAttribute('role', 'alert');
+        }
 
         // Add to container
         container.appendChild(toast);
@@ -776,11 +786,12 @@ class App {
         // Animate in
         setTimeout(() => toast.classList.add('show'), 50);
 
-        // Animate out quickly
+        // Animate out quickly (errors with a message stay long enough to read)
+        const visibleMs = message ? Math.max(duration || 0, 5000) : 2000;
         setTimeout(() => {
             toast.classList.remove('show');
             setTimeout(() => toast.remove(), 300);
-        }, 2000);
+        }, visibleMs);
     }
 
     /**

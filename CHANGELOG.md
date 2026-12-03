@@ -1,3 +1,6 @@
+## v10.10.3
+- **Error toasts show the reason.** `showToast` only passed the title to the on-screen toast and put the message in the notification panel, which doesn't exist when signed out. A failed Create Account or Google sign-in showed just "Error". Error and warning toasts now show their message under the title (as text, not HTML) and stay up at least 5 seconds; other toasts are unchanged.
+
 ## v10.10.2
 - **Profile modal on desktop** gets the same layout as phones: the generic 32px modal padding no longer insets the orange header (it was 519px wide in a 600px modal), the whole modal no longer scrolls (the footer with Sign out, Save and the version button sat below the fold at 1528x732), and only the body scrolls with the avatar row below the header.
 
