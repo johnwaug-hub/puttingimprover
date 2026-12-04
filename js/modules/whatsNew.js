@@ -9,6 +9,13 @@ import { escapeHtml } from './dialogs.js';
 
 export const RELEASES = [
     {
+        version: '10.11.1',
+        title: 'iPhone app progress',
+        items: [
+            'Behind-the-scenes work on the iPhone version of Putting Improver.'
+        ]
+    },
+    {
         version: '10.11.0',
         title: 'Getting ready for iPhone',
         items: [
