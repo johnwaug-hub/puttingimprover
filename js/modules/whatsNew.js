@@ -9,6 +9,14 @@ import { escapeHtml } from './dialogs.js';
 
 export const RELEASES = [
     {
+        version: '10.11.0',
+        title: 'Getting ready for iPhone',
+        items: [
+            'Putting Improver is being prepared for iPhone and iPad.',
+            'Signing in with Google in the Android app is fixed in the next app update.'
+        ]
+    },
+    {
         version: '10.10.3',
         title: 'Clearer error messages',
         items: [

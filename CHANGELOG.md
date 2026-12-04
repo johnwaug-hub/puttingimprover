@@ -1,3 +1,9 @@
+## v10.11.0
+- **iOS app.** Added the Capacitor iOS project (`ios/`, Swift Package Manager) and `.github/workflows/ios-testflight.yml`, which builds on GitHub's `macos-26` runner (Xcode 26, required for App Store uploads since April 28, 2026), signs with an App Store Connect API key and uploads to TestFlight. Build number is the workflow run number; version comes from `package.json`. Sign in with Apple entitlement, Google sign-in URL scheme (read from `GoogleService-Info.plist` at build time), export compliance set to no encryption, your 1024px icon and splash.
+- **Native Google sign-in was never wired up in the Android app.** `js/modules/auth.js` calls the `@capacitor-firebase/authentication` plugin, but it was never installed, so the Google button failed in the Play builds ("FirebaseAuthentication plugin not available"). Added it (and its `firebase` peer dependency), plus `rgcfaIncludeGoogle` and `androidxCredentialsVersion` in `android/variables.gradle`. **Needs a new Android build** (versionCode 34, 10.11.0) and the Play app signing SHA-1 in Firebase.
+- `skipNativeAuth` is now `true`: the app signs in with the Firebase web SDK, so the plugin only returns the Google/Apple credential instead of also signing in natively (which reused Apple's one-time nonce).
+- iOS reminders stay off for now (needs an APNs key and the Firebase Messaging plugin).
+
 ## v10.10.3
 - **Error toasts show the reason.** `showToast` only passed the title to the on-screen toast and put the message in the notification panel, which doesn't exist when signed out. A failed Create Account or Google sign-in showed just "Error". Error and warning toasts now show their message under the title (as text, not HTML) and stay up at least 5 seconds; other toasts are unchanged.
 

@@ -1,6 +1,6 @@
 {
   "name": "putting-improver",
-  "version": "10.10.3",
+  "version": "10.11.0",
   "description": "Disc golf putting practice tracker for Lock Jaw Disc Golf in Tucson, AZ",
   "main": "index.html",
   "scripts": {
@@ -73,7 +73,9 @@
     "@capacitor/app": "^8.0.0",
     "@capacitor/haptics": "^8.0.0",
     "@capacitor/push-notifications": "^8.0.0",
-    "@capacitor/share": "^8.0.0"
+    "@capacitor/share": "^8.0.0",
+    "@capacitor-firebase/authentication": "^8.7.0",
+    "firebase": "^12.6.0"
   },
   "engines": {
     "node": ">=16.0.0",

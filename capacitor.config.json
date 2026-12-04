@@ -36,7 +36,7 @@
       "presentationOptions": ["badge", "sound", "alert"]
     },
     "FirebaseAuthentication": {
-      "skipNativeAuth": false,
+      "skipNativeAuth": true,
       "providers": [
         "google.com",
         "apple.com"
@@ -47,6 +47,21 @@
     "contentInset": "automatic",
     "preferredContentMode": "mobile",
     "scheme": "Putting Improver"
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "swiftToolsVersion": "6.1",
+        "packageTraits": {
+          "@capacitor-firebase/authentication": ["Google"]
+        },
+        "packageOptions": {
+          "@capacitor-firebase/authentication": {
+            "symlink": true
+          }
+        }
+      }
+    }
   },
   "android": {
     "allowMixedContent": true,

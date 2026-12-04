@@ -8,7 +8,7 @@
  * and US Copyright Law (17 U.S.C. §§ 101-810).
  * Contact: lockjawdiscgolf@gmail.com
  * 
- * Version: 10.10.3 (Error toasts show the reason)
+ * Version: 10.11.0 (iOS app build, native Google sign-in plugin)
  * Last Updated: July 2026
  */
 
